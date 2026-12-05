@@ -1,0 +1,521 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel de bibliotecario — Biblioteca Universitaria</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1B365D',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#ECF0FF',
+        'on-primary-container': '#143057',
+        'primary-hover': '#143057',
+        'accent': '#E8A33D',
+        'on-accent': '#2A1800',
+        'accent-container': '#FFEEDD',
+        'on-accent-container': '#462B00',
+        'accent-hover': '#C3841E',
+        'surface': '#FAF6EE',
+        'on-surface': '#1F2937',
+        'on-surface-muted': '#484741',
+        'surface-container': '#FFFFFF',
+        'surface-container-low': '#F4F0E8',
+        'surface-container-high': '#E6E2DA',
+        'outline': '#918E89',
+        'outline-variant': '#E6E2DA',
+        'success': '#2E7D5B',
+        'on-success': '#FFFFFF',
+        'success-container': '#E2F4EA',
+        'on-success-container': '#003824',
+        'error': '#C0392B',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690001',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '14px',
+        'md': '14px',
+        'lg': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Fraunces"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'interactive': '150ms',
+        'card-hover': '200ms',
+        'surface-enter': '250ms',
+      },
+      transitionDelay: {
+        'interactive': '0ms',
+        'card-hover': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'interactive': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-hover': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Barra superior -->
+  <header class="sticky top-0 z-30 bg-surface/95 border-b border-outline-variant">
+    <div class="max-w-6xl mx-auto px-4 sm:px-page-margin py-4 flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="w-10 h-10 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">local_library</span>
+        </span>
+        <div>
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-primary block">Biblioteca Universitaria</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted block">Panel de gestión</span>
+        </div>
+      </div>
+
+      <!-- COMPONENT: button-outline -->
+      <a href="../acceso-bibliotecario/AccesoBibliotecario.html" data-component-id="button-outline" data-component-type="button" data-component-variant="tertiary" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-2 rounded bg-surface-container text-primary border border-outline hover:bg-surface-container-low active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors transition-transform duration-interactive ease-interactive">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Cerrar sesión</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-page-margin py-gutter-xl flex flex-col gap-gutter-xl">
+
+    <!-- 4 tarjetas de resumen -->
+    <section aria-label="Resumen de la biblioteca" class="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container rounded p-gutter-md sm:p-gutter-lg border border-outline-variant shadow-sm flex flex-col gap-gutter-xs h-full">
+        <header class="flex items-center justify-between gap-gutter-xs">
+          <h2 data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Libros</h2>
+          <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">menu_book</span>
+        </header>
+        <p data-design-text-token="display-lg" class="font-display text-display-lg-mobile sm:text-display-lg text-primary tabular-nums">42</p>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Títulos catalogados</p>
+      </article>
+
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container rounded p-gutter-md sm:p-gutter-lg border border-outline-variant shadow-sm flex flex-col gap-gutter-xs h-full">
+        <header class="flex items-center justify-between gap-gutter-xs">
+          <h2 data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Ejemplares disponibles</h2>
+          <span class="material-symbols-outlined text-[20px] text-success" aria-hidden="true">check_circle</span>
+        </header>
+        <p data-design-text-token="display-lg" class="font-display text-display-lg-mobile sm:text-display-lg text-success tabular-nums">148</p>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">De 170 totales</p>
+      </article>
+
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container rounded p-gutter-md sm:p-gutter-lg border border-outline-variant shadow-sm flex flex-col gap-gutter-xs h-full">
+        <header class="flex items-center justify-between gap-gutter-xs">
+          <h2 data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Préstamos activos</h2>
+          <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">assignment_returned</span>
+        </header>
+        <p data-design-text-token="display-lg" class="font-display text-display-lg-mobile sm:text-display-lg text-primary tabular-nums">19</p>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">En curso esta semana</p>
+      </article>
+
+      <article data-component-id="card-metric-alert" data-component-type="card" data-component-variant="filled" class="bg-error-container/60 rounded p-gutter-md sm:p-gutter-lg border border-error/40 shadow-sm flex flex-col gap-gutter-xs h-full">
+        <header class="flex items-center justify-between gap-gutter-xs">
+          <h2 data-design-text-token="label-md" class="font-label text-label-md text-error">Préstamos vencidos</h2>
+          <span class="material-symbols-outlined text-[20px] text-error" aria-hidden="true">warning</span>
+        </header>
+        <p data-design-text-token="display-lg" class="font-display text-display-lg-mobile sm:text-display-lg text-error tabular-nums">3</p>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-error-container">Requieren seguimiento</p>
+      </article>
+    </section>
+
+    <!-- Navegación por pestañas -->
+    <div class="flex flex-col gap-gutter-lg">
+      <div class="flex flex-wrap items-center justify-between gap-gutter-md border-b border-outline-variant">
+        <div role="tablist" aria-label="Secciones del panel" class="flex items-center gap-gutter-sm">
+          <button id="tab-libros" role="tab" aria-selected="true" aria-controls="panel-libros" data-tab="libros" type="button" class="panel-tab px-4 py-3 border-b-2 border-primary text-primary font-label text-label-lg transition-colors duration-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Libros</button>
+          <button id="tab-socios" role="tab" aria-selected="false" aria-controls="panel-socios" data-tab="socios" type="button" class="panel-tab px-4 py-3 border-b-2 border-transparent text-on-surface-muted hover:text-on-surface font-label text-label-lg transition-colors duration-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Socios</button>
+          <button id="tab-prestamos" role="tab" aria-selected="false" aria-controls="panel-prestamos" data-tab="prestamos" type="button" class="panel-tab px-4 py-3 border-b-2 border-transparent text-on-surface-muted hover:text-on-surface font-label text-label-lg transition-colors duration-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Préstamos</button>
+        </div>
+
+        <p id="panel-live" aria-live="polite" data-design-text-token="body-sm" class="font-body text-body-sm text-success pb-2"></p>
+      </div>
+
+      <!-- PESTAÑA 1: LIBROS -->
+      <section id="panel-libros" role="tabpanel" aria-labelledby="tab-libros" class="flex flex-col gap-gutter-lg">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-primary">Catálogo de libros</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Administra títulos, portadas y ejemplares disponibles.</p>
+          </div>
+          <button id="toggle-new-book-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-5 py-2.5 rounded bg-accent text-on-accent hover:bg-accent-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors transition-transform duration-interactive shadow-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Nuevo libro</span>
+          </button>
+        </div>
+
+        <!-- Formulario Nuevo libro + zona arrastrar portada -->
+        <form id="new-book-form" class="bg-surface-container rounded p-gutter-lg border border-outline-variant shadow-sm grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg">
+          <div class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Código</span>
+              <input type="text" placeholder="Ej. SOF-0712" class="w-full rounded border border-outline bg-surface-container px-3.5 py-2 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Categoría</span>
+              <select class="w-full rounded border border-outline bg-surface-container px-3.5 py-2 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                <option>Software</option>
+                <option>Algoritmos</option>
+                <option>Redes</option>
+                <option>Bases de datos</option>
+                <option>Literatura</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-gutter-xs sm:col-span-2">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Título</span>
+              <input type="text" placeholder="Nombre completo de la obra" class="w-full rounded border border-outline bg-surface-container px-3.5 py-2 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Autor</span>
+              <input type="text" placeholder="Nombre y apellido" class="w-full rounded border border-outline bg-surface-container px-3.5 py-2 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+            </label>
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <label class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Año</span>
+                <input type="number" value="2025" class="w-full rounded border border-outline bg-surface-container px-3.5 py-2 text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+              </label>
+              <label class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Ejemplares</span>
+                <input type="number" value="3" min="1" class="w-full rounded border border-outline bg-surface-container px-3.5 py-2 text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+              </label>
+            </div>
+          </div>
+
+          <!-- Zona de arrastrar portada -->
+          <div class="flex flex-col justify-between gap-gutter-md">
+            <label class="flex-1 rounded border-2 border-dashed border-outline bg-surface-container-low hover:bg-surface-container-high/50 transition-colors duration-interactive p-gutter-md flex flex-col items-center justify-center text-center gap-gutter-xs cursor-pointer">
+              <span class="material-symbols-outlined text-[32px] text-primary" aria-hidden="true">upload_file</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Arrastra la portada aquí</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">JPG, PNG o WebP de hasta 2 MB</span>
+              <input type="file" accept=".jpg,.jpeg,.png,.webp" class="sr-only">
+            </label>
+            <button type="submit" class="w-full py-2.5 px-4 rounded bg-primary text-on-primary hover:bg-primary-hover transition-colors duration-interactive">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Guardar libro</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Tabla de Libros -->
+        <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto bg-surface-container rounded border border-outline-variant shadow-sm">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-surface-container-low border-b border-outline-variant">
+                <th scope="col" class="px-4 py-3 text-on-surface-muted"><span data-design-text-token="label-md" class="font-label text-label-md">Portada</span></th>
+                <th scope="col" class="px-4 py-3 text-on-surface-muted"><span data-design-text-token="label-md" class="font-label text-label-md">Código</span></th>
+                <th scope="col" class="px-4 py-3 text-on-surface-muted"><span data-design-text-token="label-md" class="font-label text-label-md">Título</span></th>
+                <th scope="col" class="px-4 py-3 text-on-surface-muted"><span data-design-text-token="label-md" class="font-label text-label-md">Autor</span></th>
+                <th scope="col" class="px-4 py-3 text-on-surface-muted"><span data-design-text-token="label-md" class="font-label text-label-md">Disponibles</span></th>
+                <th scope="col" class="px-4 py-3 text-on-surface-muted text-right"><span data-design-text-token="label-md" class="font-label text-label-md">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+              <tr class="hover:bg-surface-container-low/60 transition-colors duration-interactive">
+                <td class="px-4 py-3">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrC4UM9qwO18JHyDsoA3R2gb4EZcH8JhC2zUkbSLnUQqe571tuuVIInNNgh4-5ISRDW0t5Qw3nTBtsuZ4N_JCfve7n39eXZIXbuipsNASeqkKt5cLd0jqdWOwCRoPYbHaOQrpRyh6DTl9ccOMmgTG6H8eNUqD3bItM2Om17-zLl6-YokLX_Nt4Ff12blkGXDnzqqQlGq6cj0Sr-ZEBmITuZgNTuP4y-7iZXfBCz_qnG_VgNNP_wlZUCvGQ" alt="Portada Estructuras de Datos" class="w-9 aspect-[2/3] object-cover rounded-sm">
+                </td>
+                <td class="px-4 py-3 tabular-nums"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">ALG-0102</span></td>
+                <td class="px-4 py-3"><span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Estructuras de Datos y Algoritmos</span></td>
+                <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Luis Joyanes Aguilar</span></td>
+                <td class="px-4 py-3 tabular-nums"><span class="inline-flex px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md">2 / 3</span></td>
+                <td class="px-4 py-3 text-right">
+                  <div class="inline-flex items-center gap-gutter-xs">
+                    <button type="button" class="px-2.5 py-1.5 rounded-sm bg-surface-container-low text-primary hover:bg-surface-container-high font-label text-label-md transition-colors duration-interactive">Editar</button>
+                    <button type="button" class="px-2.5 py-1.5 rounded-sm bg-surface-container-low text-on-surface hover:bg-surface-container-high font-label text-label-md transition-colors duration-interactive">Cambiar portada</button>
+                    <button type="button" class="px-2.5 py-1.5 rounded-sm bg-error-container text-on-error-container hover:bg-error hover:text-on-error font-label text-label-md transition-colors duration-interactive">Eliminar</button>
+                  </div>
+                </td>
+              </tr>
+              <tr class="hover:bg-surface-container-low/60 transition-colors duration-interactive">
+                <td class="px-4 py-3">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDKwAxssZX16Yi_cA5nEmHNSGPKdl_z4fiGNdOJ_895yP2ms00vB5gZTItGQtd_jsjXiNzsMRpUwBbdEBGJY6XEx0Jn8-UZfoMOThsvYXV8gXMVJHx9GoLiXO-1-INTgPuOmS8JRqK_ZEqVgj4W5AefF8TAcfnl7H-O3AkJGTqZfT1vlnmAMhJkTSdgbt7_-VTw1nY-wAv8ed2duLkMe030IgjX6p-VQq7n94qFvN09ndrPrGUrGS_H" alt="Portada Ingeniería de Software" class="w-9 aspect-[2/3] object-cover rounded-sm">
+                </td>
+                <td class="px-4 py-3 tabular-nums"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">SOF-0218</span></td>
+                <td class="px-4 py-3"><span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Ingeniería de Software Moderna</span></td>
+                <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Ian Sommerville</span></td>
+                <td class="px-4 py-3 tabular-nums"><span class="inline-flex px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-md">3 / 4</span></td>
+                <td class="px-4 py-3 text-right">
+                  <div class="inline-flex items-center gap-gutter-xs">
+                    <button type="button" class="px-2.5 py-1.5 rounded-sm bg-surface-container-low text-primary hover:bg-surface-container-high font-label text-label-md transition-colors duration-interactive">Editar</button>
+                    <button type="button" class="px-2.5 py-1.5 rounded-sm bg-surface-container-low text-on-surface hover:bg-surface-container-high font-label text-label-md transition-colors duration-interactive">Cambiar portada</button>
+                    <button type="button" class="px-2.5 py-1.5 rounded-sm bg-error-container text-on-error-container hover:bg-error hover:text-on-error font-label text-label-md transition-colors duration-interactive">Eliminar</button>
+                  </div>
+                </td>
+              </tr>
+              <tr class="hover:bg-surface-container-low/60 transition-colors duration-interactive">
+                <td class="px-4 py-3">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAMKopOOEzk_WHIRiHd4EtXV42RL_r6Jh1tuDYvaUaa5Rb-OOyoxKIiSTY4nsYejRCFKpSicHMk_saLxFAV8SLnOwwpKiNeOsnJjg97sfKzY0DgpEXERmQ_9e3eGI_kTyiH2LjoQjH1DkvX8zdW5lcs5ZfMBShAKWUaveJQ_mkalPSsOdeg03XEWuRmsLvRPXq1nFITemSd_2Ac7PnuLG-ALXATcwpsau43ndBFiU66tQSDlMg" alt="Portada Redes de Computadoras" class="w-9 aspect-[2/3] object-cover rounded-sm">
+                </td>
+                <td class="px-4 py-3 tabular-nums"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">RED-0305</span></td>
+                <td class="px-4 py-3"><span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Redes de Computadoras</span></td>
+                <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Andrew S. Tanenbaum</span></td>
+                <td class="px-4 py-3 tabular-nums"><span class="inline-flex px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-md">0 / 2</span></td>
+                <td class="px-4 py-3 text-right">
+                  <div class="inline-flex items-center gap-gutter-xs">
+                    <button type="button" class="px-2.5 py-1.5 rounded-sm bg-surface-container-low text-primary hover:bg-surface-container-high font-label text-label-md transition-colors duration-interactive">Editar</button>
+                    <button type="button" class="px-2.5 py-1.5 rounded-sm bg-surface-container-low text-on-surface hover:bg-surface-container-high font-label text-label-md transition-colors duration-interactive">Cambiar portada</button>
+                    <button type="button" class="px-2.5 py-1.5 rounded-sm bg-error-container text-on-error-container hover:bg-error hover:text-on-error font-label text-label-md transition-colors duration-interactive">Eliminar</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 2: SOCIOS -->
+      <section id="panel-socios" role="tabpanel" aria-labelledby="tab-socios" class="hidden flex flex-col gap-gutter-lg">
+        <div>
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-primary">Registro de socios</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Estudiantes y docentes habilitados para préstamo domiciliario.</p>
+        </div>
+
+        <form id="member-form" class="bg-surface-container rounded p-gutter-lg border border-outline-variant shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-md items-end">
+          <label class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Código</span>
+            <input type="text" placeholder="SOC-2041" class="w-full rounded border border-outline bg-surface-container px-3.5 py-2 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Nombre completo</span>
+            <input type="text" placeholder="Valeria Mendoza" class="w-full rounded border border-outline bg-surface-container px-3.5 py-2 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Escuela</span>
+            <input type="text" placeholder="Ingeniería de Sistemas" class="w-full rounded border border-outline bg-surface-container px-3.5 py-2 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Correo</span>
+            <input type="email" placeholder="valeria.m@universidad.edu" class="w-full rounded border border-outline bg-surface-container px-3.5 py-2 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+          </label>
+          <button type="submit" class="w-full py-2.5 px-4 rounded bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-interactive shadow-sm">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Registrar socio</span>
+          </button>
+        </form>
+
+        <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto bg-surface-container rounded border border-outline-variant shadow-sm">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-surface-container-low border-b border-outline-variant">
+                <th scope="col" class="px-4 py-3 text-on-surface-muted"><span data-design-text-token="label-md" class="font-label text-label-md">Código</span></th>
+                <th scope="col" class="px-4 py-3 text-on-surface-muted"><span data-design-text-token="label-md" class="font-label text-label-md">Nombre</span></th>
+                <th scope="col" class="px-4 py-3 text-on-surface-muted"><span data-design-text-token="label-md" class="font-label text-label-md">Escuela</span></th>
+                <th scope="col" class="px-4 py-3 text-on-surface-muted"><span data-design-text-token="label-md" class="font-label text-label-md">Correo</span></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+              <tr class="hover:bg-surface-container-low/60 transition-colors duration-interactive">
+                <td class="px-4 py-3 tabular-nums"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">SOC-1084</span></td>
+                <td class="px-4 py-3"><span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Camila Rojas Paredes</span></td>
+                <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Ingeniería de Software</span></td>
+                <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">camila.rojas@universidad.edu</span></td>
+              </tr>
+              <tr class="hover:bg-surface-container-low/60 transition-colors duration-interactive">
+                <td class="px-4 py-3 tabular-nums"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">SOC-1129</span></td>
+                <td class="px-4 py-3"><span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Mateo Navarro Silva</span></td>
+                <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Ciencias de la Computación</span></td>
+                <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">mateo.navarro@universidad.edu</span></td>
+              </tr>
+              <tr class="hover:bg-surface-container-low/60 transition-colors duration-interactive">
+                <td class="px-4 py-3 tabular-nums"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">SOC-1203</span></td>
+                <td class="px-4 py-3"><span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Lucía Fernández Vega</span></td>
+                <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Letras y Humanidades</span></td>
+                <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">lucia.fernandez@universidad.edu</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 3: PRÉSTAMOS -->
+      <section id="panel-prestamos" role="tabpanel" aria-labelledby="tab-prestamos" class="hidden flex flex-col gap-gutter-lg">
+        <div>
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-primary">Control de préstamos</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Registra salidas rápidas y marca devoluciones recibidas en mostrador.</p>
+        </div>
+
+        <!-- Formulario rápido de préstamo -->
+        <form id="loan-form" class="bg-surface-container rounded p-gutter-lg border border-outline-variant shadow-sm grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-gutter-md items-end">
+          <label class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Código de socio</span>
+            <input type="text" placeholder="Ej. SOC-1084" class="w-full rounded border border-outline bg-surface-container px-3.5 py-2 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Código de libro</span>
+            <input type="text" placeholder="Ej. ALG-0102" class="w-full rounded border border-outline bg-surface-container px-3.5 py-2 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+          </label>
+          <div class="flex items-center gap-gutter-xs py-2.5 text-on-surface-muted">
+            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">schedule</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Vence en 7 días</span>
+          </div>
+          <button type="submit" class="w-full py-2.5 px-4 rounded bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-interactive shadow-sm">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Registrar préstamo</span>
+          </button>
+        </form>
+
+        <!-- Filtro de préstamos -->
+        <div class="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Filtrar préstamos por estado">
+          <button type="button" data-loan-filter="Todos" class="loan-filter-chip px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md transition-colors duration-interactive">Todos</button>
+          <button type="button" data-loan-filter="Activo" class="loan-filter-chip px-4 py-1.5 rounded-full bg-surface-container text-on-surface border border-outline-variant hover:bg-surface-container-low font-label text-label-md transition-colors duration-interactive">Activos</button>
+          <button type="button" data-loan-filter="Vencido" class="loan-filter-chip px-4 py-1.5 rounded-full bg-surface-container text-on-surface border border-outline-variant hover:bg-surface-container-low font-label text-label-md transition-colors duration-interactive">Vencidos</button>
+        </div>
+
+        <!-- Tabla de préstamos -->
+        <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto bg-surface-container rounded border border-outline-variant shadow-sm">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-surface-container-low border-b border-outline-variant">
+                <th scope="col" class="px-4 py-3 text-on-surface-muted"><span data-design-text-token="label-md" class="font-label text-label-md">Socio</span></th>
+                <th scope="col" class="px-4 py-3 text-on-surface-muted"><span data-design-text-token="label-md" class="font-label text-label-md">Libro</span></th>
+                <th scope="col" class="px-4 py-3 text-on-surface-muted"><span data-design-text-token="label-md" class="font-label text-label-md">Vencimiento</span></th>
+                <th scope="col" class="px-4 py-3 text-on-surface-muted"><span data-design-text-token="label-md" class="font-label text-label-md">Estado</span></th>
+                <th scope="col" class="px-4 py-3 text-on-surface-muted text-right"><span data-design-text-token="label-md" class="font-label text-label-md">Acción</span></th>
+              </tr>
+            </thead>
+            <tbody id="loans-tbody" class="divide-y divide-outline-variant">
+              <tr data-loan-status="Vencido" class="loan-row hover:bg-surface-container-low/60 transition-colors duration-interactive">
+                <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md font-medium text-on-surface">Mateo Navarro (SOC-1129)</span></td>
+                <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Redes de Computadoras</span></td>
+                <td class="px-4 py-3 tabular-nums"><span data-design-text-token="body-md" class="font-body text-body-md text-error font-medium">02 dic 2026</span></td>
+                <td class="px-4 py-3"><span class="inline-flex px-3 py-1 rounded-full bg-error-container text-on-error-container font-label text-label-md">Vencido</span></td>
+                <td class="px-4 py-3 text-right">
+                  <button type="button" class="return-btn px-3.5 py-1.5 rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md transition-colors duration-interactive">Registrar devolución</button>
+                </td>
+              </tr>
+              <tr data-loan-status="Activo" class="loan-row hover:bg-surface-container-low/60 transition-colors duration-interactive">
+                <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md font-medium text-on-surface">Camila Rojas (SOC-1084)</span></td>
+                <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Estructuras de Datos y Algoritmos</span></td>
+                <td class="px-4 py-3 tabular-nums"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">09 dic 2026</span></td>
+                <td class="px-4 py-3"><span class="inline-flex px-3 py-1 rounded-full bg-primary-container text-on-primary-container font-label text-label-md">Activo</span></td>
+                <td class="px-4 py-3 text-right">
+                  <button type="button" class="return-btn px-3.5 py-1.5 rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md transition-colors duration-interactive">Registrar devolución</button>
+                </td>
+              </tr>
+              <tr data-loan-status="Devuelto" class="loan-row hover:bg-surface-container-low/60 transition-colors duration-interactive">
+                <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md font-medium text-on-surface">Lucía Fernández (SOC-1203)</span></td>
+                <td class="px-4 py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Antología de Literatura Hispanoamericana</span></td>
+                <td class="px-4 py-3 tabular-nums"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">01 dic 2026</span></td>
+                <td class="px-4 py-3"><span class="inline-flex px-3 py-1 rounded-full bg-surface-container-high text-on-surface-muted font-label text-label-md">Devuelto</span></td>
+                <td class="px-4 py-3 text-right">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Completado</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <script>
+    const tabs = document.querySelectorAll(".panel-tab");
+    const panels = {
+      libros: document.getElementById("panel-libros"),
+      socios: document.getElementById("panel-socios"),
+      prestamos: document.getElementById("panel-prestamos")
+    };
+    const liveEl = document.getElementById("panel-live");
+
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const target = tab.dataset.tab;
+        tabs.forEach((t) => {
+          const active = t.dataset.tab === target;
+          t.setAttribute("aria-selected", String(active));
+          t.classList.toggle("border-primary", active);
+          t.classList.toggle("text-primary", active);
+          t.classList.toggle("border-transparent", !active);
+          t.classList.toggle("text-on-surface-muted", !active);
+        });
+        Object.keys(panels).forEach((k) => {
+          panels[k].classList.toggle("hidden", k !== target);
+        });
+      });
+    });
+
+    document.getElementById("toggle-new-book-btn").addEventListener("click", () => {
+      document.getElementById("new-book-form").classList.toggle("hidden");
+    });
+
+    document.querySelectorAll(".loan-filter-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const filter = btn.dataset.loanFilter;
+        document.querySelectorAll(".loan-filter-chip").forEach((c) => {
+          const active = c.dataset.loanFilter === filter;
+          c.classList.toggle("bg-primary", active);
+          c.classList.toggle("text-on-primary", active);
+          c.classList.toggle("bg-surface-container", !active);
+          c.classList.toggle("text-on-surface", !active);
+          c.classList.toggle("border", !active);
+          c.classList.toggle("border-outline-variant", !active);
+        });
+        document.querySelectorAll(".loan-row").forEach((row) => {
+          const match = filter === "Todos" || row.dataset.loanStatus === filter;
+          row.classList.toggle("hidden", !match);
+        });
+      });
+    });
+
+    document.getElementById("loans-tbody").addEventListener("click", (e) => {
+      const btn = e.target.closest(".return-btn");
+      if (!btn) return;
+      const row = btn.closest("tr");
+      row.dataset.loanStatus = "Devuelto";
+      row.cells[3].innerHTML = '<span class="inline-flex px-3 py-1 rounded-full bg-surface-container-high text-on-surface-muted font-label text-label-md">Devuelto</span>';
+      row.cells[4].innerHTML = '<span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Completado</span>';
+      liveEl.textContent = "Devolución registrada correctamente.";
+    });
+  </script>
+
+
+</body></html>

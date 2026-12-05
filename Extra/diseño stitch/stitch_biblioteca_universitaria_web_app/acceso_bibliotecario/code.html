@@ -1,0 +1,200 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acceso bibliotecario — Biblioteca Universitaria</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1B365D',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#ECF0FF',
+        'on-primary-container': '#143057',
+        'primary-hover': '#143057',
+        'accent': '#E8A33D',
+        'on-accent': '#2A1800',
+        'accent-container': '#FFEEDD',
+        'on-accent-container': '#462B00',
+        'accent-hover': '#C3841E',
+        'surface': '#FAF6EE',
+        'on-surface': '#1F2937',
+        'on-surface-muted': '#484741',
+        'surface-container': '#FFFFFF',
+        'surface-container-low': '#F4F0E8',
+        'surface-container-high': '#E6E2DA',
+        'outline': '#918E89',
+        'outline-variant': '#E6E2DA',
+        'success': '#2E7D5B',
+        'on-success': '#FFFFFF',
+        'success-container': '#E2F4EA',
+        'on-success-container': '#003824',
+        'error': '#C0392B',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690001',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '14px',
+        'md': '14px',
+        'lg': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Fraunces"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'interactive': '150ms',
+        'card-hover': '200ms',
+        'surface-enter': '250ms',
+      },
+      transitionDelay: {
+        'interactive': '0ms',
+        'card-hover': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'interactive': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-hover': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] flex flex-col items-center justify-center p-4 sm:p-page-margin" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <main class="w-full max-w-md flex flex-col gap-gutter-lg">
+    <!-- Tarjeta centrada de acceso -->
+    <section aria-labelledby="auth-heading" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container rounded p-gutter-lg sm:p-gutter-xl border border-outline-variant shadow-sm flex flex-col gap-gutter-lg">
+      <header class="flex flex-col items-center text-center gap-gutter-sm">
+        <span class="w-12 h-12 rounded bg-primary text-on-primary flex items-center justify-center shadow-sm">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">local_library</span>
+        </span>
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 id="auth-heading" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-primary">
+            Acceso bibliotecario
+          </h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">
+            Ingresa la clave del personal para gestionar libros, socios y préstamos.
+          </p>
+        </div>
+      </header>
+
+      <form id="login-form" class="flex flex-col gap-gutter-md" novalidate>
+        <!-- COMPONENT: input-field-text (password) -->
+        <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-gutter-xs w-full">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Contraseña</span>
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined text-[20px] text-on-surface-muted absolute left-3.5 pointer-events-none" aria-hidden="true">lock</span>
+            <input id="password-input" type="password" autocomplete="current-password" placeholder="Ingresa tu contraseña" aria-describedby="login-error" class="w-full rounded border border-outline bg-surface-container pl-10 pr-11 py-3 text-body-md text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none transition-colors duration-interactive">
+            <button id="toggle-visibility" type="button" aria-label="Mostrar contraseña" class="absolute right-2.5 p-1.5 rounded-sm text-on-surface-muted hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-interactive">
+              <span id="visibility-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+            </button>
+          </div>
+        </label>
+
+        <!-- Espacio reservado para mensaje de error -->
+        <div id="login-error" role="alert" aria-live="polite" class="min-h-6 flex items-center gap-gutter-xs text-error">
+          <span id="error-icon" class="material-symbols-outlined text-[18px] hidden shrink-0" aria-hidden="true">error</span>
+          <span id="error-text" data-design-text-token="body-sm" class="font-body text-body-sm"></span>
+        </div>
+
+        <!-- COMPONENT: button-primary -->
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-5 py-3 rounded bg-accent text-on-accent hover:bg-accent-hover active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface-container transition-colors transition-transform duration-interactive ease-interactive shadow-sm">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Entrar</span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+        </button>
+      </form>
+    </section>
+
+    <div class="text-center">
+      <a href="../catalogo-publico/CatalogoPublico.html" class="inline-flex items-center gap-gutter-xs text-primary hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm px-2 py-1 transition-colors duration-interactive">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Volver al catálogo público</span>
+      </a>
+    </div>
+  </main>
+
+  <script>
+    const pwdInput = document.getElementById("password-input");
+    const toggleBtn = document.getElementById("toggle-visibility");
+    const visIcon = document.getElementById("visibility-icon");
+    const errorIcon = document.getElementById("error-icon");
+    const errorText = document.getElementById("error-text");
+
+    toggleBtn.addEventListener("click", () => {
+      const isPassword = pwdInput.type === "password";
+      pwdInput.type = isPassword ? "text" : "password";
+      visIcon.textContent = isPassword ? "visibility_off" : "visibility";
+      toggleBtn.setAttribute("aria-label", isPassword ? "Ocultar contraseña" : "Mostrar contraseña");
+    });
+
+    document.getElementById("login-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!pwdInput.value.trim()) {
+        pwdInput.setAttribute("aria-invalid", "true");
+        pwdInput.classList.add("border-error");
+        errorIcon.classList.remove("hidden");
+        errorText.textContent = "Contraseña requerida. Ingresa tu clave de bibliotecario.";
+        pwdInput.focus();
+        return;
+      }
+      if (pwdInput.value !== "biblioteca2026") {
+        pwdInput.setAttribute("aria-invalid", "true");
+        pwdInput.classList.add("border-error");
+        errorIcon.classList.remove("hidden");
+        errorText.textContent = "La contraseña ingresada no es correcta. Inténtalo nuevamente.";
+        pwdInput.focus();
+        return;
+      }
+      window.location.href = "../panel-bibliotecario/PanelBibliotecario.html";
+    });
+  </script>
+
+
+</body></html>

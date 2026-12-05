@@ -1,0 +1,23 @@
+{
+  "name": "biblioteca-uni",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "biblioteca-uni-db",
+      "database_id": "7a5d31dd-f0f6-4995-b540-aa1e4113e2f0"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "biblioteca-uni-portadas"
+    }
+  ]
+}

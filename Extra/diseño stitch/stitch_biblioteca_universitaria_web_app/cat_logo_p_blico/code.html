@@ -1,0 +1,631 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catálogo público — Biblioteca Universitaria</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1B365D',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#ECF0FF',
+        'on-primary-container': '#143057',
+        'primary-hover': '#143057',
+        'accent': '#E8A33D',
+        'on-accent': '#2A1800',
+        'accent-container': '#FFEEDD',
+        'on-accent-container': '#462B00',
+        'accent-hover': '#C3841E',
+        'surface': '#FAF6EE',
+        'on-surface': '#1F2937',
+        'on-surface-muted': '#484741',
+        'surface-container': '#FFFFFF',
+        'surface-container-low': '#F4F0E8',
+        'surface-container-high': '#E6E2DA',
+        'outline': '#918E89',
+        'outline-variant': '#E6E2DA',
+        'success': '#2E7D5B',
+        'on-success': '#FFFFFF',
+        'success-container': '#E2F4EA',
+        'on-success-container': '#003824',
+        'error': '#C0392B',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690001',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '14px',
+        'md': '14px',
+        'lg': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Fraunces"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'interactive': '150ms',
+        'card-hover': '200ms',
+        'surface-enter': '250ms',
+      },
+      transitionDelay: {
+        'interactive': '0ms',
+        'card-hover': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'interactive': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-hover': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    @keyframes cardCascade {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-cascade {
+      animation: cardCascade 220ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-cascade { animation: none !important; }
+      * { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Encabezado principal -->
+  <header class="sticky top-0 z-30 bg-surface/95 border-b border-outline-variant">
+    <div class="max-w-6xl mx-auto px-4 sm:px-page-margin py-4 flex flex-wrap items-center justify-between gap-gutter-md">
+      <a href="#catalogo" class="flex items-center gap-gutter-sm text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+        <span class="w-10 h-10 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">local_library</span>
+        </span>
+        <div>
+          <span data-design-text-token="title-lg" class="font-title text-title-lg text-primary block">Biblioteca Universitaria</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted block">Catálogo académico</span>
+        </div>
+      </a>
+
+      <!-- COMPONENT: button-with-icon -->
+      <a href="../acceso-bibliotecario/AccesoBibliotecario.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm px-4 sm:px-5 py-2.5 rounded bg-accent text-on-accent hover:bg-accent-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface transition-colors transition-transform duration-interactive ease-interactive shadow-sm">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">admin_panel_settings</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Acceso bibliotecario</span>
+      </a>
+    </div>
+  </header>
+
+  <main id="catalogo" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-page-margin py-gutter-xl flex flex-col gap-gutter-lg">
+
+    <!-- Título y buscador grande -->
+    <section aria-labelledby="catalog-heading" class="flex flex-col gap-gutter-md">
+      <div class="flex flex-col gap-gutter-xs max-w-2xl">
+        <h1 id="catalog-heading" data-design-text-token="display-lg" class="font-display text-display-lg-mobile sm:text-display-lg text-primary text-balance">
+          Explora el acervo universitario
+        </h1>
+        <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-muted text-pretty">
+          Consulta libros disponibles, ubicación por código y ejemplares en sala antes de visitar la biblioteca.
+        </p>
+      </div>
+
+      <!-- Buscador grande -->
+      <!-- COMPONENT: input-field-icon -->
+      <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs w-full">
+        <span class="sr-only">Busca por título, autor o código</span>
+        <div class="relative flex items-center">
+          <span class="material-symbols-outlined text-[22px] text-on-surface-muted absolute left-4 pointer-events-none" aria-hidden="true">search</span>
+          <input id="search-input" type="search" placeholder="Busca por título, autor o código" class="w-full rounded border border-outline bg-surface-container pl-12 pr-4 py-3.5 text-body-lg text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none shadow-sm transition-colors duration-interactive">
+        </div>
+      </label>
+
+      <!-- Chips de categoría e interruptor Solo disponibles -->
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-gutter-md pt-gutter-xs">
+        <div class="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Filtrar por categoría">
+          <button data-category="Todas" data-component-id="chip-filter-active" data-component-type="chip" data-component-variant="filter" aria-pressed="true" type="button" class="category-chip inline-flex items-center px-4 py-1.5 rounded-full bg-primary text-on-primary transition-colors duration-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Todas</span>
+          </button>
+          <button data-category="Software" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="category-chip inline-flex items-center px-4 py-1.5 rounded-full bg-surface-container text-on-surface border border-outline-variant hover:bg-surface-container-low transition-colors duration-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Software</span>
+          </button>
+          <button data-category="Algoritmos" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="category-chip inline-flex items-center px-4 py-1.5 rounded-full bg-surface-container text-on-surface border border-outline-variant hover:bg-surface-container-low transition-colors duration-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Algoritmos</span>
+          </button>
+          <button data-category="Redes" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="category-chip inline-flex items-center px-4 py-1.5 rounded-full bg-surface-container text-on-surface border border-outline-variant hover:bg-surface-container-low transition-colors duration-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Redes</span>
+          </button>
+          <button data-category="Bases de datos" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="category-chip inline-flex items-center px-4 py-1.5 rounded-full bg-surface-container text-on-surface border border-outline-variant hover:bg-surface-container-low transition-colors duration-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Bases de datos</span>
+          </button>
+          <button data-category="Literatura" data-component-id="chip-action" data-component-type="chip" data-component-variant="filter" aria-pressed="false" type="button" class="category-chip inline-flex items-center px-4 py-1.5 rounded-full bg-surface-container text-on-surface border border-outline-variant hover:bg-surface-container-low transition-colors duration-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Literatura</span>
+          </button>
+        </div>
+
+        <!-- Interruptor Solo disponibles -->
+        <div class="flex items-center gap-gutter-sm self-start lg:self-auto">
+          <button id="available-toggle" type="button" role="switch" aria-checked="false" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-surface-container-high transition-colors duration-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+            <span id="available-toggle-knob" class="pointer-events-none inline-block h-5 w-5 translate-x-0 rounded-full bg-surface-container shadow-sm transition-transform duration-interactive"></span>
+          </button>
+          <label for="available-toggle" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface cursor-pointer select-none">Solo disponibles</label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Barra de contador y selector de estados de interfaz -->
+    <div class="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-sm">
+      <p id="results-counter" aria-live="polite" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted tabular-nums">
+        Mostrando 6 de 6 libros
+      </p>
+
+      <div class="flex flex-wrap items-center gap-gutter-xs" role="group" aria-label="Simular estado de vista">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted mr-1">Estado:</span>
+        <button type="button" data-view-state="grid" class="state-btn px-2.5 py-1 rounded-sm bg-primary text-on-primary text-label-sm font-label transition-colors duration-interactive">Catálogo</button>
+        <button type="button" data-view-state="loading" class="state-btn px-2.5 py-1 rounded-sm bg-surface-container-low text-on-surface-muted hover:bg-surface-container-high text-label-sm font-label transition-colors duration-interactive">Cargando</button>
+        <button type="button" data-view-state="empty" class="state-btn px-2.5 py-1 rounded-sm bg-surface-container-low text-on-surface-muted hover:bg-surface-container-high text-label-sm font-label transition-colors duration-interactive">Sin resultados</button>
+        <button type="button" data-view-state="error" class="state-btn px-2.5 py-1 rounded-sm bg-surface-container-low text-on-surface-muted hover:bg-surface-container-high text-label-sm font-label transition-colors duration-interactive">Error</button>
+      </div>
+    </div>
+
+    <!-- Estado 1: Grilla de libros -->
+    <section id="state-grid" aria-label="Resultados del catálogo">
+      <div id="books-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+        <!-- Tarjetas generadas dinámicamente -->
+      </div>
+    </section>
+
+    <!-- Estado 2: Cargando (esqueletos) -->
+    <section id="state-loading" class="hidden" aria-label="Cargando catálogo" aria-busy="true">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
+        <div class="bg-surface-container rounded p-gutter-md border border-outline-variant flex flex-col gap-gutter-sm animate-pulse">
+          <div class="aspect-[2/3] w-full rounded-sm bg-surface-container-high"></div>
+          <div class="h-3 w-20 rounded-full bg-surface-container-high"></div>
+          <div class="h-5 w-4/5 rounded-sm bg-surface-container-high"></div>
+          <div class="h-4 w-1/2 rounded-sm bg-surface-container-low"></div>
+          <div class="h-6 w-32 rounded-full bg-surface-container-high mt-2"></div>
+        </div>
+        <div class="bg-surface-container rounded p-gutter-md border border-outline-variant flex flex-col gap-gutter-sm animate-pulse">
+          <div class="aspect-[2/3] w-full rounded-sm bg-surface-container-high"></div>
+          <div class="h-3 w-24 rounded-full bg-surface-container-high"></div>
+          <div class="h-5 w-3/4 rounded-sm bg-surface-container-high"></div>
+          <div class="h-4 w-2/3 rounded-sm bg-surface-container-low"></div>
+          <div class="h-6 w-28 rounded-full bg-surface-container-high mt-2"></div>
+        </div>
+        <div class="bg-surface-container rounded p-gutter-md border border-outline-variant flex flex-col gap-gutter-sm animate-pulse">
+          <div class="aspect-[2/3] w-full rounded-sm bg-surface-container-high"></div>
+          <div class="h-3 w-16 rounded-full bg-surface-container-high"></div>
+          <div class="h-5 w-5/6 rounded-sm bg-surface-container-high"></div>
+          <div class="h-4 w-1/2 rounded-sm bg-surface-container-low"></div>
+          <div class="h-6 w-32 rounded-full bg-surface-container-high mt-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Estado 3: Sin resultados -->
+    <section id="state-empty" class="hidden py-section flex justify-center">
+      <article class="bg-surface-container rounded p-gutter-xl border border-outline-variant shadow-sm max-w-md w-full text-center flex flex-col items-center gap-gutter-md">
+        <span class="w-14 h-14 rounded-full bg-surface-container-low text-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">search_off</span>
+        </span>
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">No encontramos libros</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">
+            Ningún título coincide con tu búsqueda o los filtros actuales. Prueba con otra palabra clave o limpia los filtros.
+          </p>
+        </div>
+        <button id="reset-filters-btn" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-5 py-2.5 rounded bg-primary text-on-primary hover:bg-primary-hover transition-colors duration-interactive">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Limpiar filtros</span>
+        </button>
+      </article>
+    </section>
+
+    <!-- Estado 4: Error con botón Reintentar -->
+    <section id="state-error" class="hidden py-section flex justify-center">
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container rounded p-gutter-xl border border-error/30 shadow-sm max-w-md w-full text-center flex flex-col items-center gap-gutter-md">
+        <span class="w-14 h-14 rounded-full bg-error-container text-error flex items-center justify-center">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">cloud_off</span>
+        </span>
+        <header class="flex flex-col gap-gutter-xs">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">No pudimos cargar el catálogo</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">
+            Ocurrió un problema al consultar los ejemplares disponibles. Verifica tu conexión e inténtalo de nuevo.
+          </p>
+        </header>
+        <footer>
+          <button id="retry-btn" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-5 py-2.5 rounded bg-accent text-on-accent hover:bg-accent-hover active:scale-[0.98] transition-colors transition-transform duration-interactive shadow-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Reintentar</span>
+          </button>
+        </footer>
+      </article>
+    </section>
+
+  </main>
+
+  <!-- Modal de detalle de libro -->
+  <div id="book-modal" class="hidden fixed inset-0 z-50 bg-on-surface/50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="bg-surface-container rounded-lg border border-outline-variant shadow-xl max-w-2xl w-full overflow-hidden flex flex-col sm:flex-row">
+      <div id="modal-cover-wrap" class="sm:w-2/5 aspect-[2/3] bg-surface-container-low flex items-center justify-center shrink-0">
+        <!-- Portada o marcador de posición -->
+      </div>
+      <div class="p-gutter-lg flex-1 flex flex-col gap-gutter-md">
+        <div class="flex items-start justify-between gap-gutter-sm">
+          <span id="modal-category" data-design-text-token="label-md" class="font-label text-label-md text-primary bg-primary-container px-3 py-1 rounded-full"></span>
+          <button id="close-modal-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Cerrar detalle" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container-low text-on-surface hover:bg-surface-container-high transition-colors duration-interactive">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 id="modal-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface"></h2>
+          <p id="modal-author" data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-muted"></p>
+        </div>
+
+        <dl class="grid grid-cols-2 gap-gutter-sm py-gutter-sm border-y border-outline-variant">
+          <div>
+            <dt data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Código</dt>
+            <dd id="modal-code" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums"></dd>
+          </div>
+          <div>
+            <dt data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Año de edición</dt>
+            <dd id="modal-year" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums"></dd>
+          </div>
+        </dl>
+
+        <p id="modal-summary" data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-pretty"></p>
+
+        <div class="mt-auto pt-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+          <span id="modal-badge" class="inline-flex items-center px-3 py-1 rounded-full font-label text-label-md"></span>
+          <button id="modal-done-btn" type="button" class="px-4 py-2 rounded bg-primary text-on-primary hover:bg-primary-hover transition-colors duration-interactive">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Cerrar</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script data-stitch-original-script="412db6605ad63bbf===../../images/cover_algoritmos.jpg|||d481fafa5570d611===../../images/cover_software.jpg|||e7e6d31634a4c391===../../images/cover_redes.jpg|||80ef527097439d47===../../images/cover_bases_datos.jpg|||1f3cec98316c4534===../../images/cover_literatura.jpg">
+    const BOOKS = [
+      {
+        code: "ALG-0102",
+        title: "Estructuras de Datos y Algoritmos",
+        author: "Luis Joyanes Aguilar",
+        category: "Algoritmos",
+        year: 2021,
+        available: 2,
+        total: 3,
+        cover: "https://lh3.googleusercontent.com/aida/ALJJyrC4UM9qwO18JHyDsoA3R2gb4EZcH8JhC2zUkbSLnUQqe571tuuVIInNNgh4-5ISRDW0t5Qw3nTBtsuZ4N_JCfve7n39eXZIXbuipsNASeqkKt5cLd0jqdWOwCRoPYbHaOQrpRyh6DTl9ccOMmgTG6H8eNUqD3bItM2Om17-zLl6-YokLX_Nt4Ff12blkGXDnzqqQlGq6cj0Sr-ZEBmITuZgNTuP4y-7iZXfBCz_qnG_VgNNP_wlZUCvGQ",
+        summary: "Análisis de complejidad, árboles balanceados, grafos y técnicas clásicas de programación para cursos de grado."
+      },
+      {
+        code: "SOF-0218",
+        title: "Ingeniería de Software Moderna",
+        author: "Ian Sommerville",
+        category: "Software",
+        year: 2022,
+        available: 3,
+        total: 4,
+        cover: "https://lh3.googleusercontent.com/aida/ALJJyrDKwAxssZX16Yi_cA5nEmHNSGPKdl_z4fiGNdOJ_895yP2ms00vB5gZTItGQtd_jsjXiNzsMRpUwBbdEBGJY6XEx0Jn8-UZfoMOThsvYXV8gXMVJHx9GoLiXO-1-INTgPuOmS8JRqK_ZEqVgj4W5AefF8TAcfnl7H-O3AkJGTqZfT1vlnmAMhJkTSdgbt7_-VTw1nY-wAv8ed2duLkMe030IgjX6p-VQq7n94qFvN09ndrPrGUrGS_H",
+        summary: "Arquitectura evolutiva, pruebas automatizadas, entrega continua y gestión de equipos en proyectos reales."
+      },
+      {
+        code: "RED-0305",
+        title: "Redes de Computadoras",
+        author: "Andrew S. Tanenbaum",
+        category: "Redes",
+        year: 2020,
+        available: 0,
+        total: 2,
+        cover: "https://lh3.googleusercontent.com/aida/ALJJyrAMKopOOEzk_WHIRiHd4EtXV42RL_r6Jh1tuDYvaUaa5Rb-OOyoxKIiSTY4nsYejRCFKpSicHMk_saLxFAV8SLnOwwpKiNeOsnJjg97sfKzY0DgpEXERmQ_9e3eGI_kTyiH2LjoQjH1DkvX8zdW5lcs5ZfMBShAKWUaveJQ_mkalPSsOdeg03XEWuRmsLvRPXq1nFITemSd_2Ac7PnuLG-ALXATcwpsau43ndBFiU66tQSDlMg",
+        summary: "Fundamentos de protocolos TCP/IP, enrutamiento, seguridad en capas de transporte y redes inalámbricas."
+      },
+      {
+        code: "BDD-0411",
+        title: "Sistemas de Bases de Datos",
+        author: "Abraham Silberschatz",
+        category: "Bases de datos",
+        year: 2023,
+        available: 1,
+        total: 3,
+        cover: "https://lh3.googleusercontent.com/aida/ALJJyrBcavSSoZkQEczMyg2JvIZmC5tHm7TKAnJvVLvfPw6pVrTQgCV3VoVBJkZJRjT5iHP6zEUX76_d9GHjr8RCcLgMlfhTdzQ7v6ukb2amVTNdp-KqNBu-lT8Z6a_6cUG6FP1KwYYAkrGCM5i1eb7sUHkC2qEfMMQr7d9JkoeCmnT0cHtULnDgtlnHx4CkTDmL-eATWufVQ8Ee4b6jP0E6BhE-_gi310tzqI_SyskyPOx3xCc4tgaWJXEZOM8F",
+        summary: "Modelo relacional, SQL avanzado, normalización, transacciones ACID y motores distribuidos contemporáneos."
+      },
+      {
+        code: "LIT-0509",
+        title: "Antología de Literatura Hispanoamericana",
+        author: "Elena Poniatowska y otros",
+        category: "Literatura",
+        year: 2019,
+        available: 4,
+        total: 4,
+        cover: "https://lh3.googleusercontent.com/aida/ALJJyrCmYf2EbhUVhOO6olU1UXaEQrW7yWWOh0KioOd3gCHThv2lLnJiM86SmDL0Y-_hMNO-0FgjswYf3vyYDQGsHRJMJTn8skRCXsTIh2Rj38wZRQILq6BwcIP0DyVT-jClo-I9ph-SXfhdoQTt1ShFe82rlwrMBg0TvUB9G3twvyPca_fCNEduuZB9Dk1Sp72P-IFUnHqCWr5LgjlSUwEcYuCFSTOkdo8w6nMLyWbE7sgGupTCobCSgw46hdk",
+        summary: "Selección anotada de ensayos, cuentos y crónicas fundamentales del siglo XX para humanidades."
+      },
+      {
+        code: "SOF-0614",
+        title: "Patrones de Diseño en Práctica",
+        author: "Marta Domínguez Sal",
+        category: "Software",
+        year: 2024,
+        available: 0,
+        total: 1,
+        cover: "",
+        summary: "Guía práctica sobre desacople, inyección de dependencias y modelado de dominio en aplicaciones web."
+      }
+    ];
+
+    let activeCategory = "Todas";
+    let onlyAvailable = false;
+    let searchQuery = "";
+    let viewState = "grid";
+
+    const gridEl = document.getElementById("books-grid");
+    const counterEl = document.getElementById("results-counter");
+    const stateSections = {
+      grid: document.getElementById("state-grid"),
+      loading: document.getElementById("state-loading"),
+      empty: document.getElementById("state-empty"),
+      error: document.getElementById("state-error")
+    };
+
+    function getFilteredBooks() {
+      return BOOKS.filter((b) => {
+        const matchesCat = activeCategory === "Todas" || b.category === activeCategory;
+        const matchesAvail = !onlyAvailable || b.available > 0;
+        const q = searchQuery.trim().toLowerCase();
+        const matchesSearch = !q ||
+          b.title.toLowerCase().includes(q) ||
+          b.author.toLowerCase().includes(q) ||
+          b.code.toLowerCase().includes(q);
+        return matchesCat && matchesAvail && matchesSearch;
+      });
+    }
+
+    function render() {
+      Object.keys(stateSections).forEach((k) => {
+        stateSections[k].classList.toggle("hidden", k !== viewState);
+      });
+
+      document.querySelectorAll(".state-btn").forEach((btn) => {
+        const active = btn.dataset.viewState === viewState;
+        btn.classList.toggle("bg-primary", active);
+        btn.classList.toggle("text-on-primary", active);
+        btn.classList.toggle("bg-surface-container-low", !active);
+        btn.classList.toggle("text-on-surface-muted", !active);
+      });
+
+      if (viewState === "loading") {
+        counterEl.textContent = "Cargando catálogo…";
+        return;
+      }
+      if (viewState === "error") {
+        counterEl.textContent = "No se pudo consultar el catálogo";
+        return;
+      }
+
+      const filtered = viewState === "empty" ? [] : getFilteredBooks();
+      if (filtered.length === 0) {
+        stateSections.grid.classList.add("hidden");
+        stateSections.empty.classList.remove("hidden");
+        counterEl.textContent = "Mostrando 0 de " + BOOKS.length + " libros";
+        return;
+      }
+
+      counterEl.textContent = "Mostrando " + filtered.length + " de " + BOOKS.length + " libros";
+      gridEl.innerHTML = filtered.map((book, idx) => {
+        const isAvail = book.available > 0;
+        const badgeClass = isAvail
+          ? "bg-success-container text-on-success-container"
+          : "bg-error-container text-on-error-container";
+        const badgeText = isAvail
+          ? "Disponible " + book.available + " de " + book.total
+          : "Agotado";
+
+        const coverHtml = book.cover
+          ? `<img src="${book.cover}" alt="Portada de ${book.title}" class="w-full h-full object-cover">`
+          : `<div class="w-full h-full flex flex-col items-center justify-center gap-gutter-xs p-gutter-md text-center bg-surface-container-low">
+               <span class="material-symbols-outlined text-[42px] text-primary opacity-45" aria-hidden="true">auto_stories</span>
+               <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Sin portada</span>
+             </div>`;
+
+        return `
+          <div
+            role="button"
+            tabindex="0"
+            data-book-code="${book.code}"
+            data-component-id="card-interactive-2"
+            data-component-type="card"
+            data-component-variant="interactive"
+            style="animation-delay: ${idx * 45}ms"
+            class="book-card animate-cascade group bg-surface-container rounded p-gutter-md border border-outline-variant shadow-sm hover:shadow-md hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-transform transition-shadow duration-card-hover ease-card-hover flex flex-col gap-gutter-sm cursor-pointer text-left h-full"
+          >
+            <div class="aspect-[2/3] w-full rounded-sm overflow-hidden bg-surface-container-low">
+              ${coverHtml}
+            </div>
+            <header class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary">${book.category}</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted tabular-nums">${book.code}</span>
+              </div>
+              <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface group-hover:text-primary transition-colors duration-interactive text-balance">${book.title}</h3>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">${book.author}</p>
+            </header>
+            <div class="pt-gutter-xs mt-auto">
+              <span data-design-text-token="label-md" class="inline-flex items-center px-3 py-1 rounded-full font-label text-label-md ${badgeClass}">${badgeText}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openModal(code) {
+      const book = BOOKS.find((b) => b.code === code);
+      if (!book) return;
+      const isAvail = book.available > 0;
+
+      document.getElementById("modal-category").textContent = book.category;
+      document.getElementById("modal-title").textContent = book.title;
+      document.getElementById("modal-author").textContent = book.author;
+      document.getElementById("modal-code").textContent = book.code;
+      document.getElementById("modal-year").textContent = book.year;
+      document.getElementById("modal-summary").textContent = book.summary;
+
+      const badge = document.getElementById("modal-badge");
+      badge.textContent = isAvail ? `Disponible ${book.available} de ${book.total}` : "Agotado";
+      badge.className = "inline-flex items-center px-3 py-1 rounded-full font-label text-label-md " +
+        (isAvail ? "bg-success-container text-on-success-container" : "bg-error-container text-on-error-container");
+
+      const coverWrap = document.getElementById("modal-cover-wrap");
+      coverWrap.innerHTML = book.cover
+        ? `<img src="${book.cover}" alt="Portada de ${book.title}" class="w-full h-full object-cover">`
+        : `<div class="flex flex-col items-center justify-center gap-gutter-xs p-gutter-md text-center">
+             <span class="material-symbols-outlined text-[48px] text-primary opacity-45" aria-hidden="true">auto_stories</span>
+             <span class="font-label text-label-sm text-on-surface-muted">Sin portada</span>
+           </div>`;
+
+      document.getElementById("book-modal").classList.remove("hidden");
+    }
+
+    function closeModal() {
+      document.getElementById("book-modal").classList.add("hidden");
+    }
+
+    document.getElementById("search-input").addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      viewState = "grid";
+      render();
+    });
+
+    document.querySelectorAll(".category-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        activeCategory = chip.dataset.category;
+        viewState = "grid";
+        document.querySelectorAll(".category-chip").forEach((c) => {
+          const isCurrent = c.dataset.category === activeCategory;
+          c.setAttribute("aria-pressed", String(isCurrent));
+          c.classList.toggle("bg-primary", isCurrent);
+          c.classList.toggle("text-on-primary", isCurrent);
+          c.classList.toggle("bg-surface-container", !isCurrent);
+          c.classList.toggle("text-on-surface", !isCurrent);
+          c.classList.toggle("border", !isCurrent);
+          c.classList.toggle("border-outline-variant", !isCurrent);
+        });
+        render();
+      });
+    });
+
+    const toggleBtn = document.getElementById("available-toggle");
+    const toggleKnob = document.getElementById("available-toggle-knob");
+    toggleBtn.addEventListener("click", () => {
+      onlyAvailable = !onlyAvailable;
+      toggleBtn.setAttribute("aria-checked", String(onlyAvailable));
+      toggleBtn.classList.toggle("bg-success", onlyAvailable);
+      toggleBtn.classList.toggle("bg-surface-container-high", !onlyAvailable);
+      toggleKnob.classList.toggle("translate-x-5", onlyAvailable);
+      toggleKnob.classList.toggle("translate-x-0", !onlyAvailable);
+      viewState = "grid";
+      render();
+    });
+
+    document.querySelectorAll(".state-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        viewState = btn.dataset.viewState;
+        render();
+      });
+    });
+
+    document.getElementById("reset-filters-btn").addEventListener("click", () => {
+      activeCategory = "Todas";
+      onlyAvailable = false;
+      searchQuery = "";
+      viewState = "grid";
+      document.getElementById("search-input").value = "";
+      toggleBtn.setAttribute("aria-checked", "false");
+      toggleBtn.classList.remove("bg-success");
+      toggleBtn.classList.add("bg-surface-container-high");
+      toggleKnob.classList.remove("translate-x-5");
+      toggleKnob.classList.add("translate-x-0");
+      document.querySelectorAll(".category-chip").forEach((c) => {
+        const isAll = c.dataset.category === "Todas";
+        c.setAttribute("aria-pressed", String(isAll));
+        c.classList.toggle("bg-primary", isAll);
+        c.classList.toggle("text-on-primary", isAll);
+        c.classList.toggle("bg-surface-container", !isAll);
+        c.classList.toggle("text-on-surface", !isAll);
+        c.classList.toggle("border", !isAll);
+        c.classList.toggle("border-outline-variant", !isAll);
+      });
+      render();
+    });
+
+    document.getElementById("retry-btn").addEventListener("click", () => {
+      viewState = "grid";
+      render();
+    });
+
+    gridEl.addEventListener("click", (e) => {
+      const card = e.target.closest(".book-card");
+      if (card) openModal(card.dataset.bookCode);
+    });
+    gridEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        const card = e.target.closest(".book-card");
+        if (card) {
+          e.preventDefault();
+          openModal(card.dataset.bookCode);
+        }
+      }
+    });
+
+    document.getElementById("close-modal-btn").addEventListener("click", closeModal);
+    document.getElementById("modal-done-btn").addEventListener("click", closeModal);
+    document.getElementById("book-modal").addEventListener("click", (e) => {
+      if (e.target.id === "book-modal") closeModal();
+    });
+
+    render();
+  </script>
+
+
+</body></html>

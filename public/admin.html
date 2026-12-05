@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel de bibliotecario — Biblioteca Universitaria</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/js/admin.js" defer></script>
+</head>
+<body>
+
+  <!-- Estado inicial de verificación de sesión -->
+  <div id="session-loading" class="auth-main">
+    <p class="body-md text-muted" aria-live="polite">Verificando sesión…</p>
+  </div>
+
+  <!-- VISTA 1: ACCESO BIBLIOTECARIO (sin sesión) -->
+  <main id="auth-view" class="hidden auth-main">
+    <div class="auth-wrapper">
+      <section aria-labelledby="auth-heading" class="card-elevated card-elevated-lg">
+        <header class="auth-header">
+          <span class="brand-icon brand-icon-lg">
+            <span class="material-symbols-outlined icon-md" aria-hidden="true">local_library</span>
+          </span>
+          <div>
+            <h1 id="auth-heading" class="headline-lg text-primary">Acceso bibliotecario</h1>
+            <p class="body-md text-muted">
+              Ingresa la clave del personal para gestionar libros, socios y préstamos.
+            </p>
+          </div>
+        </header>
+
+        <form id="login-form" class="auth-form" novalidate>
+          <label for="password-input" class="field">
+            <span class="label-md">Contraseña</span>
+            <div class="input-wrap">
+              <span class="material-symbols-outlined input-icon-left" aria-hidden="true">lock</span>
+              <input
+                id="password-input"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Ingresa tu contraseña"
+                aria-describedby="login-error"
+                class="input input-password"
+              >
+              <button
+                id="toggle-visibility"
+                type="button"
+                aria-label="Mostrar contraseña"
+                class="toggle-password-btn"
+              >
+                <span id="visibility-icon" class="material-symbols-outlined" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </label>
+
+          <div id="login-error" role="alert" aria-live="polite" class="error-region">
+            <span id="error-icon" class="material-symbols-outlined icon-sm hidden" aria-hidden="true">error</span>
+            <span id="error-text" class="body-sm"></span>
+          </div>
+
+          <button id="login-submit-btn" type="submit" class="btn btn-accent btn-full">
+            <span>Entrar</span>
+            <span class="material-symbols-outlined icon-sm" aria-hidden="true">arrow_forward</span>
+          </button>
+        </form>
+      </section>
+
+      <div class="back-link-wrap">
+        <a href="/" class="back-link label-lg">
+          <span class="material-symbols-outlined icon-sm" aria-hidden="true">arrow_back</span>
+          <span>Volver al catálogo público</span>
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <!-- VISTA 2: PANEL DE BIBLIOTECARIO (con sesión) -->
+  <div id="panel-view" class="hidden">
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="brand-link">
+          <span class="brand-icon">
+            <span class="material-symbols-outlined icon-md" aria-hidden="true">local_library</span>
+          </span>
+          <div>
+            <span class="title-lg brand-title">Biblioteca Universitaria</span>
+            <span class="label-sm brand-subtitle">Panel de gestión</span>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <a href="/" class="btn btn-subtle">
+            <span class="material-symbols-outlined icon-sm" aria-hidden="true">menu_book</span>
+            <span>Ver catálogo</span>
+          </a>
+          <button id="logout-btn" type="button" class="btn btn-outline">
+            <span class="material-symbols-outlined icon-sm" aria-hidden="true">logout</span>
+            <span>Cerrar sesión</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-content">
+
+      <!-- 4 tarjetas de resumen -->
+      <section aria-label="Resumen de la biblioteca" class="stats-grid">
+        <article class="stat-card">
+          <header class="stat-card-header">
+            <h2 class="label-md text-muted">Libros</h2>
+            <span class="material-symbols-outlined text-primary" aria-hidden="true">menu_book</span>
+          </header>
+          <p id="stat-libros" class="display-lg text-primary tabular-nums">—</p>
+          <p class="body-sm text-muted">Títulos catalogados</p>
+        </article>
+
+        <article class="stat-card">
+          <header class="stat-card-header">
+            <h2 class="label-md text-muted">Ejemplares disponibles</h2>
+            <span class="material-symbols-outlined text-success" aria-hidden="true">check_circle</span>
+          </header>
+          <p id="stat-disponibles" class="display-lg text-success tabular-nums">—</p>
+          <p class="body-sm text-muted">Listos para préstamo</p>
+        </article>
+
+        <article class="stat-card">
+          <header class="stat-card-header">
+            <h2 class="label-md text-muted">Préstamos activos</h2>
+            <span class="material-symbols-outlined text-primary" aria-hidden="true">assignment_returned</span>
+          </header>
+          <p id="stat-activos" class="display-lg text-primary tabular-nums">—</p>
+          <p class="body-sm text-muted">En circulación</p>
+        </article>
+
+        <article id="card-vencidos" class="stat-card">
+          <header class="stat-card-header">
+            <h2 id="title-vencidos" class="label-md text-muted">Préstamos vencidos</h2>
+            <span id="icon-vencidos" class="material-symbols-outlined text-muted" aria-hidden="true">warning</span>
+          </header>
+          <p id="stat-vencidos" class="display-lg tabular-nums">—</p>
+          <p id="desc-vencidos" class="body-sm text-muted">Sin atrasos</p>
+        </article>
+      </section>
+
+      <!-- Navegación por pestañas -->
+      <div class="panel-section">
+        <div class="tabs-bar">
+          <div role="tablist" aria-label="Secciones del panel" class="tabs-list">
+            <button id="tab-libros" role="tab" aria-selected="true" aria-controls="panel-libros" data-tab="libros" type="button" class="tab-btn">Libros</button>
+            <button id="tab-socios" role="tab" aria-selected="false" aria-controls="panel-socios" data-tab="socios" type="button" class="tab-btn">Socios</button>
+            <button id="tab-prestamos" role="tab" aria-selected="false" aria-controls="panel-prestamos" data-tab="prestamos" type="button" class="tab-btn">Préstamos</button>
+          </div>
+          <p id="panel-live" aria-live="polite" class="live-banner"></p>
+        </div>
+
+        <!-- PESTAÑA 1: LIBROS -->
+        <section id="panel-libros" role="tabpanel" aria-labelledby="tab-libros" class="panel-section">
+          <div class="section-header-row">
+            <div>
+              <h1 class="headline-lg text-primary">Catálogo de libros</h1>
+              <p class="body-md text-muted">Administra títulos, portadas y ejemplares disponibles.</p>
+            </div>
+            <button id="toggle-new-book-btn" type="button" class="btn btn-accent">
+              <span class="material-symbols-outlined icon-sm" aria-hidden="true">add</span>
+              <span>Nuevo libro</span>
+            </button>
+          </div>
+
+          <!-- Formulario de libro (crear / editar) -->
+          <form id="book-form" class="hidden card-elevated panel-form-grid">
+            <div class="form-fields-2col">
+              <label for="book-codigo" class="field">
+                <span class="label-md">Código</span>
+                <input id="book-codigo" type="text" required placeholder="Ej. LIB-007" class="input">
+              </label>
+
+              <label for="book-categoria" class="field">
+                <span class="label-md">Categoría</span>
+                <select id="book-categoria" required class="select">
+                  <option value="Software">Software</option>
+                  <option value="Algoritmos">Algoritmos</option>
+                  <option value="Redes">Redes</option>
+                  <option value="Bases de datos">Bases de datos</option>
+                  <option value="Literatura">Literatura</option>
+                </select>
+              </label>
+
+              <label for="book-titulo" class="field col-span-2">
+                <span class="label-md">Título</span>
+                <input id="book-titulo" type="text" required placeholder="Nombre completo de la obra" class="input">
+              </label>
+
+              <label for="book-autor" class="field">
+                <span class="label-md">Autor</span>
+                <input id="book-autor" type="text" required placeholder="Nombre y apellido" class="input">
+              </label>
+
+              <div class="form-actions-row">
+                <label for="book-anio" class="field">
+                  <span class="label-md">Año</span>
+                  <input id="book-anio" type="number" min="1000" max="2100" placeholder="2025" class="input tabular-nums">
+                </label>
+                <label for="book-ejemplares" class="field">
+                  <span class="label-md">Ejemplares</span>
+                  <input id="book-ejemplares" type="number" min="1" required value="1" class="input tabular-nums">
+                </label>
+              </div>
+            </div>
+
+            <div class="dropzone-col">
+              <label id="book-cover-dropzone" for="book-cover-input" class="dropzone">
+                <span class="material-symbols-outlined icon-lg text-primary" aria-hidden="true">upload_file</span>
+                <span id="dropzone-title" class="label-lg">Arrastra la portada aquí</span>
+                <span id="dropzone-subtitle" class="body-sm text-muted">JPG, PNG o WebP de hasta 2 MB</span>
+                <input id="book-cover-input" type="file" accept=".jpg,.jpeg,.png,.webp" class="sr-only">
+              </label>
+
+              <div class="form-actions-row">
+                <button id="book-submit-btn" type="submit" class="btn btn-primary btn-full">Guardar libro</button>
+                <button id="book-cancel-btn" type="button" class="btn btn-outline">Cancelar</button>
+              </div>
+            </div>
+          </form>
+
+          <!-- Selector oculto para cambiar portada desde la fila -->
+          <input id="row-cover-input" type="file" accept=".jpg,.jpeg,.png,.webp" class="sr-only" aria-hidden="true">
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Portada</th>
+                  <th scope="col">Código</th>
+                  <th scope="col">Título</th>
+                  <th scope="col">Autor</th>
+                  <th scope="col">Disponibles</th>
+                  <th scope="col" class="text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="books-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- PESTAÑA 2: SOCIOS -->
+        <section id="panel-socios" role="tabpanel" aria-labelledby="tab-socios" class="hidden panel-section">
+          <div>
+            <h2 class="headline-lg text-primary">Registro de socios</h2>
+            <p class="body-md text-muted">Estudiantes y docentes habilitados para préstamo domiciliario.</p>
+          </div>
+
+          <form id="member-form" class="card-elevated form-inline-5">
+            <label for="member-codigo" class="field">
+              <span class="label-md">Código</span>
+              <input id="member-codigo" type="text" required placeholder="Ej. S-004" class="input">
+            </label>
+            <label for="member-nombre" class="field">
+              <span class="label-md">Nombre completo</span>
+              <input id="member-nombre" type="text" required placeholder="Nombre y apellido" class="input">
+            </label>
+            <label for="member-escuela" class="field">
+              <span class="label-md">Escuela</span>
+              <input id="member-escuela" type="text" required placeholder="Ingeniería de Sistemas" class="input">
+            </label>
+            <label for="member-email" class="field">
+              <span class="label-md">Correo</span>
+              <input id="member-email" type="email" placeholder="correo@universidad.edu" class="input">
+            </label>
+            <button type="submit" class="btn btn-accent btn-full">Registrar socio</button>
+          </form>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Código</th>
+                  <th scope="col">Nombre</th>
+                  <th scope="col">Escuela</th>
+                  <th scope="col">Correo</th>
+                </tr>
+              </thead>
+              <tbody id="members-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- PESTAÑA 3: PRÉSTAMOS -->
+        <section id="panel-prestamos" role="tabpanel" aria-labelledby="tab-prestamos" class="hidden panel-section">
+          <div>
+            <h2 class="headline-lg text-primary">Control de préstamos</h2>
+            <p class="body-md text-muted">Registra salidas rápidas y marca devoluciones recibidas en mostrador.</p>
+          </div>
+
+          <form id="loan-form" class="card-elevated form-inline-4">
+            <label for="loan-socio-codigo" class="field">
+              <span class="label-md">Código de socio</span>
+              <input id="loan-socio-codigo" type="text" required placeholder="Ej. S-003" class="input">
+            </label>
+            <label for="loan-libro-codigo" class="field">
+              <span class="label-md">Código de libro</span>
+              <input id="loan-libro-codigo" type="text" required placeholder="Ej. LIB-004" class="input">
+            </label>
+            <div class="switch-wrap">
+              <span class="material-symbols-outlined icon-sm text-primary" aria-hidden="true">schedule</span>
+              <span class="body-md text-muted">Vence en 7 días</span>
+            </div>
+            <button type="submit" class="btn btn-accent">Registrar préstamo</button>
+          </form>
+
+          <div id="loan-filter-group" class="chips-group" role="group" aria-label="Filtrar préstamos por estado">
+            <button type="button" data-loan-filter="activos" aria-pressed="true" class="chip loan-filter-chip">Activos</button>
+            <button type="button" data-loan-filter="vencidos" aria-pressed="false" class="chip loan-filter-chip">Vencidos</button>
+            <button type="button" data-loan-filter="todos" aria-pressed="false" class="chip loan-filter-chip">Todos</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Socio</th>
+                  <th scope="col">Libro</th>
+                  <th scope="col">Vencimiento</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col" class="text-right">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="loans-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+</body>
+</html>

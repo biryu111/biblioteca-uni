@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catálogo público — Biblioteca Universitaria</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/js/catalogo.js" defer></script>
+</head>
+<body>
+
+  <!-- Encabezado principal -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand-link">
+        <span class="brand-icon">
+          <span class="material-symbols-outlined icon-md" aria-hidden="true">local_library</span>
+        </span>
+        <div>
+          <span class="title-lg brand-title">Biblioteca Universitaria</span>
+          <span class="label-sm brand-subtitle">Catálogo académico</span>
+        </div>
+      </a>
+
+      <a href="/admin.html" class="btn btn-accent">
+        <span class="material-symbols-outlined icon-sm" aria-hidden="true">admin_panel_settings</span>
+        <span>Acceso bibliotecario</span>
+      </a>
+    </div>
+  </header>
+
+  <main id="catalogo" class="container main-content">
+
+    <!-- Título, buscador y filtros -->
+    <section aria-labelledby="catalog-heading" class="hero-section">
+      <div class="hero-intro">
+        <h1 id="catalog-heading" class="display-lg text-primary">
+          Explora el acervo universitario
+        </h1>
+        <p class="body-lg text-muted">
+          Consulta libros disponibles, ubicación por código y ejemplares en sala antes de visitar la biblioteca.
+        </p>
+      </div>
+
+      <label for="search-input" class="field">
+        <span class="sr-only">Busca por título, autor o código</span>
+        <div class="input-wrap">
+          <span class="material-symbols-outlined icon-md input-icon-left" aria-hidden="true">search</span>
+          <input id="search-input" type="search" placeholder="Busca por título, autor o código" class="input input-search">
+        </div>
+      </label>
+
+      <div class="filters-bar">
+        <div class="chips-group" role="group" aria-label="Filtrar por categoría">
+          <button type="button" data-category="Todas" aria-pressed="true" class="chip category-chip">Todas</button>
+          <button type="button" data-category="Software" aria-pressed="false" class="chip category-chip">Software</button>
+          <button type="button" data-category="Algoritmos" aria-pressed="false" class="chip category-chip">Algoritmos</button>
+          <button type="button" data-category="Redes" aria-pressed="false" class="chip category-chip">Redes</button>
+          <button type="button" data-category="Bases de datos" aria-pressed="false" class="chip category-chip">Bases de datos</button>
+          <button type="button" data-category="Literatura" aria-pressed="false" class="chip category-chip">Literatura</button>
+        </div>
+
+        <div class="switch-wrap">
+          <button id="available-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="available-toggle-label" class="switch-btn">
+            <span class="switch-knob"></span>
+          </button>
+          <label id="available-toggle-label" for="available-toggle" class="label-lg switch-label">Solo disponibles</label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Barra de contador de resultados -->
+    <div class="results-bar">
+      <p id="results-counter" aria-live="polite" class="body-md text-muted tabular-nums">
+        Cargando catálogo…
+      </p>
+    </div>
+
+    <!-- Estado 1: Grilla de libros -->
+    <section id="state-grid" aria-label="Resultados del catálogo">
+      <div id="books-grid" class="books-grid"></div>
+    </section>
+
+    <!-- Estado 2: Cargando (esqueletos) -->
+    <section id="state-loading" class="hidden" aria-label="Cargando catálogo" aria-busy="true">
+      <div class="books-grid">
+        <div class="skeleton-card">
+          <div class="cover-box skeleton-box"></div>
+          <div class="skeleton-line skeleton-line-sm"></div>
+          <div class="skeleton-line skeleton-line-lg"></div>
+          <div class="skeleton-line skeleton-line-md"></div>
+          <div class="skeleton-pill skeleton-box"></div>
+        </div>
+        <div class="skeleton-card">
+          <div class="cover-box skeleton-box"></div>
+          <div class="skeleton-line skeleton-line-sm"></div>
+          <div class="skeleton-line skeleton-line-lg"></div>
+          <div class="skeleton-line skeleton-line-md"></div>
+          <div class="skeleton-pill skeleton-box"></div>
+        </div>
+        <div class="skeleton-card">
+          <div class="cover-box skeleton-box"></div>
+          <div class="skeleton-line skeleton-line-sm"></div>
+          <div class="skeleton-line skeleton-line-lg"></div>
+          <div class="skeleton-line skeleton-line-md"></div>
+          <div class="skeleton-pill skeleton-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Estado 3: Sin resultados -->
+    <section id="state-empty" class="hidden state-center" aria-label="Sin resultados">
+      <article class="state-card">
+        <span class="state-icon state-icon-neutral">
+          <span class="material-symbols-outlined icon-lg" aria-hidden="true">search_off</span>
+        </span>
+        <div>
+          <h2 class="headline-md">No encontramos libros</h2>
+          <p class="body-md text-muted">
+            Ningún título coincide con tu búsqueda o los filtros actuales. Prueba con otra palabra clave o limpia los filtros.
+          </p>
+        </div>
+        <button id="reset-filters-btn" type="button" class="btn btn-primary">
+          Limpiar filtros
+        </button>
+      </article>
+    </section>
+
+    <!-- Estado 4: Error con botón Reintentar -->
+    <section id="state-error" class="hidden state-center" aria-label="Error al cargar">
+      <article class="state-card state-card-error">
+        <span class="state-icon state-icon-error">
+          <span class="material-symbols-outlined icon-lg" aria-hidden="true">cloud_off</span>
+        </span>
+        <div>
+          <h2 class="headline-md">No pudimos cargar el catálogo</h2>
+          <p id="error-detail" class="body-md text-muted">
+            Ocurrió un problema al consultar los ejemplares disponibles. Verifica tu conexión e inténtalo de nuevo.
+          </p>
+        </div>
+        <button id="retry-btn" type="button" class="btn btn-accent">
+          <span class="material-symbols-outlined icon-sm" aria-hidden="true">refresh</span>
+          <span>Reintentar</span>
+        </button>
+      </article>
+    </section>
+
+  </main>
+
+  <!-- Modal de detalle de libro -->
+  <div id="book-modal" class="hidden modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-panel">
+      <div id="modal-cover-wrap" class="modal-cover-wrap"></div>
+      <div class="modal-body">
+        <div class="modal-top">
+          <span id="modal-category" class="badge badge-primary"></span>
+          <button id="close-modal-btn" type="button" aria-label="Cerrar detalle" class="btn btn-icon">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <div>
+          <h2 id="modal-title" class="headline-md"></h2>
+          <p id="modal-author" class="body-lg text-muted"></p>
+        </div>
+
+        <dl class="modal-dl">
+          <div>
+            <dt>Código</dt>
+            <dd id="modal-code" class="tabular-nums"></dd>
+          </div>
+          <div>
+            <dt>Año de edición</dt>
+            <dd id="modal-year" class="tabular-nums"></dd>
+          </div>
+        </dl>
+
+        <div class="modal-footer">
+          <span id="modal-badge" class="badge"></span>
+          <button id="modal-done-btn" type="button" class="btn btn-primary">
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
