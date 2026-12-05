@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Panel de bibliotecario — Biblioteca Universitaria</title>
+  <script src="/js/tema.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
@@ -17,7 +18,28 @@
   </div>
 
   <!-- VISTA 1: ACCESO BIBLIOTECARIO (sin sesión) -->
-  <main id="auth-view" class="hidden auth-main">
+  <div id="auth-view" class="hidden auth-page">
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="/" class="brand-link">
+          <span class="brand-icon">
+            <span class="material-symbols-outlined icon-md" aria-hidden="true">local_library</span>
+          </span>
+          <div>
+            <span class="title-lg brand-title">Biblioteca Universitaria</span>
+            <span class="label-sm brand-subtitle">Acceso bibliotecario</span>
+          </div>
+        </a>
+
+        <div class="header-actions">
+          <button type="button" class="btn theme-toggle-btn" aria-label="Cambiar a modo noche" aria-pressed="false">
+            <span class="material-symbols-outlined theme-toggle-icon" aria-hidden="true">dark_mode</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="auth-main">
     <div class="auth-wrapper">
       <section aria-labelledby="auth-heading" class="card-elevated card-elevated-lg">
         <header class="auth-header">
@@ -27,7 +49,7 @@
           <div>
             <h1 id="auth-heading" class="headline-lg text-primary">Acceso bibliotecario</h1>
             <p class="body-md text-muted">
-              Ingresa la clave del personal para gestionar libros, socios y préstamos.
+              Esta área es solo para el administrador de la biblioteca.
             </p>
           </div>
         </header>
@@ -69,13 +91,21 @@
       </section>
 
       <div class="back-link-wrap">
-        <a href="/" class="back-link label-lg">
-          <span class="material-symbols-outlined icon-sm" aria-hidden="true">arrow_back</span>
-          <span>Volver al catálogo público</span>
-        </a>
+        <div>
+          <a href="/cuenta.html" class="back-link label-lg">
+            <span>¿Eres lector? Inicia sesión en tu cuenta</span>
+          </a>
+        </div>
+        <div>
+          <a href="/" class="back-link label-lg">
+            <span class="material-symbols-outlined icon-sm" aria-hidden="true">arrow_back</span>
+            <span>Volver al catálogo público</span>
+          </a>
+        </div>
       </div>
     </div>
-  </main>
+    </main>
+  </div>
 
   <!-- VISTA 2: PANEL DE BIBLIOTECARIO (con sesión) -->
   <div id="panel-view" class="hidden">
@@ -92,6 +122,9 @@
         </div>
 
         <div class="header-actions">
+          <button type="button" class="btn theme-toggle-btn" aria-label="Cambiar a modo noche" aria-pressed="false">
+            <span class="material-symbols-outlined theme-toggle-icon" aria-hidden="true">dark_mode</span>
+          </button>
           <a href="/" class="btn btn-subtle">
             <span class="material-symbols-outlined icon-sm" aria-hidden="true">menu_book</span>
             <span>Ver catálogo</span>
@@ -145,16 +178,26 @@
         </article>
       </section>
 
-      <!-- Navegación por pestañas -->
+      <!-- Navegación por pestañas y buscador de tablas -->
       <div class="panel-section">
         <div class="tabs-bar">
           <div role="tablist" aria-label="Secciones del panel" class="tabs-list">
             <button id="tab-libros" role="tab" aria-selected="true" aria-controls="panel-libros" data-tab="libros" type="button" class="tab-btn">Libros</button>
             <button id="tab-socios" role="tab" aria-selected="false" aria-controls="panel-socios" data-tab="socios" type="button" class="tab-btn">Socios</button>
             <button id="tab-prestamos" role="tab" aria-selected="false" aria-controls="panel-prestamos" data-tab="prestamos" type="button" class="tab-btn">Préstamos</button>
+            <button id="tab-solicitudes" role="tab" aria-selected="false" aria-controls="panel-solicitudes" data-tab="solicitudes" type="button" class="tab-btn">Solicitudes</button>
           </div>
-          <p id="panel-live" aria-live="polite" class="live-banner"></p>
+          <div class="panel-search-wrap">
+            <label for="panel-search-input" class="field">
+              <span class="sr-only">Filtrar tablas del panel</span>
+              <div class="input-wrap">
+                <span class="material-symbols-outlined input-icon-left" aria-hidden="true">search</span>
+                <input id="panel-search-input" type="search" placeholder="Filtrar libros, socios, préstamos o solicitudes…" class="input input-password">
+              </div>
+            </label>
+          </div>
         </div>
+        <p id="panel-live" aria-live="polite" class="live-banner"></p>
 
         <!-- PESTAÑA 1: LIBROS -->
         <section id="panel-libros" role="tabpanel" aria-labelledby="tab-libros" class="panel-section">
@@ -280,6 +323,9 @@
                   <th scope="col">Nombre</th>
                   <th scope="col">Escuela</th>
                   <th scope="col">Correo</th>
+                  <th scope="col">Límite</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col" class="text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody id="members-tbody"></tbody>
@@ -310,10 +356,16 @@
             <button type="submit" class="btn btn-accent">Registrar préstamo</button>
           </form>
 
-          <div id="loan-filter-group" class="chips-group" role="group" aria-label="Filtrar préstamos por estado">
-            <button type="button" data-loan-filter="activos" aria-pressed="true" class="chip loan-filter-chip">Activos</button>
-            <button type="button" data-loan-filter="vencidos" aria-pressed="false" class="chip loan-filter-chip">Vencidos</button>
-            <button type="button" data-loan-filter="todos" aria-pressed="false" class="chip loan-filter-chip">Todos</button>
+          <div class="loans-toolbar">
+            <div id="loan-filter-group" class="chips-group" role="group" aria-label="Filtrar préstamos por estado">
+              <button type="button" data-loan-filter="activos" aria-pressed="true" class="chip loan-filter-chip">Activos</button>
+              <button type="button" data-loan-filter="vencidos" aria-pressed="false" class="chip loan-filter-chip">Vencidos</button>
+              <button type="button" data-loan-filter="todos" aria-pressed="false" class="chip loan-filter-chip">Todos</button>
+            </div>
+            <button id="export-loans-csv-btn" type="button" class="btn btn-outline">
+              <span class="material-symbols-outlined icon-sm" aria-hidden="true">download</span>
+              <span>Exportar préstamos a CSV</span>
+            </button>
           </div>
 
           <div class="table-wrap">
@@ -332,8 +384,41 @@
           </div>
         </section>
 
+        <!-- PESTAÑA 4: SOLICITUDES -->
+        <section id="panel-solicitudes" role="tabpanel" aria-labelledby="tab-solicitudes" class="hidden panel-section">
+          <div>
+            <h2 class="headline-lg text-primary">Solicitudes de préstamo</h2>
+            <p class="body-md text-muted">Aprueba o rechaza solicitudes enviadas en línea por los lectores.</p>
+          </div>
+
+          <div id="request-filter-group" class="chips-group" role="group" aria-label="Filtrar solicitudes por estado">
+            <button type="button" data-request-filter="pendiente" aria-pressed="true" class="chip request-filter-chip">Pendientes</button>
+            <button type="button" data-request-filter="aprobada" aria-pressed="false" class="chip request-filter-chip">Aprobadas</button>
+            <button type="button" data-request-filter="rechazada" aria-pressed="false" class="chip request-filter-chip">Rechazadas</button>
+            <button type="button" data-request-filter="todas" aria-pressed="false" class="chip request-filter-chip">Todas</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Socio</th>
+                  <th scope="col">Libro</th>
+                  <th scope="col">Fecha</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col" class="text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="requests-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
       </div>
     </main>
+
+    <!-- Contenedor de avisos tipo toast -->
+    <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
   </div>
 
 </body>

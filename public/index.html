@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Catálogo público — Biblioteca Universitaria</title>
+  <script src="/js/tema.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
@@ -24,14 +25,55 @@
         </div>
       </a>
 
-      <a href="/admin.html" class="btn btn-accent">
-        <span class="material-symbols-outlined icon-sm" aria-hidden="true">admin_panel_settings</span>
-        <span>Acceso bibliotecario</span>
-      </a>
+      <div class="header-actions">
+        <button type="button" class="btn theme-toggle-btn" aria-label="Cambiar a modo noche" aria-pressed="false">
+          <span class="material-symbols-outlined theme-toggle-icon" aria-hidden="true">dark_mode</span>
+        </button>
+
+        <div id="reader-guest-actions" class="header-user-group">
+          <a href="/cuenta.html" class="btn btn-accent">
+            <span class="material-symbols-outlined icon-sm" aria-hidden="true">person</span>
+            <span>Iniciar sesión</span>
+          </a>
+        </div>
+
+        <div id="reader-user-actions" class="hidden header-user-group">
+          <span id="reader-name" class="header-user-name"></span>
+          <a href="/cuenta.html" class="btn btn-subtle btn-sm">Mi cuenta</a>
+          <button id="reader-logout-btn" type="button" class="btn btn-outline btn-sm">Salir</button>
+        </div>
+
+        <a href="/admin.html" class="btn btn-ghost">Acceso administrador</a>
+      </div>
     </div>
   </header>
 
   <main id="catalogo" class="container main-content">
+
+    <!-- Franja de estadísticas generales -->
+    <section aria-label="Estadísticas del acervo" class="catalog-stats-strip">
+      <article class="mini-stat-card">
+        <div>
+          <span class="label-sm text-muted">Libros en catálogo</span>
+          <p id="cat-stat-libros" class="mini-stat-value tabular-nums">—</p>
+        </div>
+        <span class="material-symbols-outlined icon-md text-primary" aria-hidden="true">menu_book</span>
+      </article>
+      <article class="mini-stat-card">
+        <div>
+          <span class="label-sm text-muted">Ejemplares disponibles</span>
+          <p id="cat-stat-disponibles" class="mini-stat-value text-success tabular-nums">—</p>
+        </div>
+        <span class="material-symbols-outlined icon-md text-success" aria-hidden="true">check_circle</span>
+      </article>
+      <article class="mini-stat-card">
+        <div>
+          <span class="label-sm text-muted">Préstamos activos</span>
+          <p id="cat-stat-activos" class="mini-stat-value tabular-nums">—</p>
+        </div>
+        <span class="material-symbols-outlined icon-md text-primary" aria-hidden="true">assignment_returned</span>
+      </article>
+    </section>
 
     <!-- Título, buscador y filtros -->
     <section aria-labelledby="catalog-heading" class="hero-section">
@@ -71,11 +113,20 @@
       </div>
     </section>
 
-    <!-- Barra de contador de resultados -->
+    <!-- Barra de contador de resultados y ordenamiento -->
     <div class="results-bar">
       <p id="results-counter" aria-live="polite" class="body-md text-muted tabular-nums">
         Cargando catálogo…
       </p>
+      <div class="sort-wrap">
+        <label for="sort-select" class="label-sm text-muted">Ordenar por</label>
+        <select id="sort-select" class="select select-compact">
+          <option value="titulo">Título (A–Z)</option>
+          <option value="autor">Autor (A–Z)</option>
+          <option value="anio">Año (más recientes)</option>
+          <option value="disponibilidad">Disponibilidad (mayor a menor)</option>
+        </select>
+      </div>
     </div>
 
     <!-- Estado 1: Grilla de libros -->
@@ -147,7 +198,43 @@
       </article>
     </section>
 
+    <!-- Sección: Cómo funciona el préstamo -->
+    <section aria-labelledby="how-heading" class="how-section">
+      <div>
+        <h2 id="how-heading" class="headline-md text-primary">Cómo funciona el préstamo</h2>
+        <p class="body-md text-muted">Conoce las condiciones del servicio de préstamo domiciliario.</p>
+      </div>
+      <div class="how-grid">
+        <article class="how-card">
+          <span class="how-step-badge">1</span>
+          <h3 class="title-lg">Plazo de 7 días</h3>
+          <p class="body-sm text-muted">Cada préstamo tiene una duración estándar de 7 días calendario desde la fecha de registro.</p>
+        </article>
+        <article class="how-card">
+          <span class="how-step-badge">2</span>
+          <h3 class="title-lg">Límite por socio</h3>
+          <p class="body-sm text-muted">Cada socio activo puede mantener hasta 3 préstamos simultáneos, siempre que no tenga atrasos.</p>
+        </article>
+        <article class="how-card">
+          <span class="how-step-badge">3</span>
+          <h3 class="title-lg">Solicitud y recojo</h3>
+          <p class="body-sm text-muted">Se solicita en línea y se recoge en mostrador tras la aprobación y registro del bibliotecario.</p>
+        </article>
+      </div>
+    </section>
+
   </main>
+
+  <!-- Pie de página -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="body-sm text-muted">Biblioteca Universitaria · Sistema de gestión de acervo y préstamos</p>
+      <div class="footer-links">
+        <a href="/" class="footer-link">Catálogo público</a>
+        <a href="/admin.html" class="footer-link">Acceso bibliotecario</a>
+      </div>
+    </div>
+  </footer>
 
   <!-- Modal de detalle de libro -->
   <div id="book-modal" class="hidden modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
@@ -175,17 +262,30 @@
             <dt>Año de edición</dt>
             <dd id="modal-year" class="tabular-nums"></dd>
           </div>
+          <div>
+            <dt>Ejemplares totales</dt>
+            <dd id="modal-total" class="tabular-nums"></dd>
+          </div>
+          <div>
+            <dt>Disponibles</dt>
+            <dd id="modal-disponibles" class="tabular-nums"></dd>
+          </div>
         </dl>
 
         <div class="modal-footer">
           <span id="modal-badge" class="badge"></span>
-          <button id="modal-done-btn" type="button" class="btn btn-primary">
-            Cerrar
-          </button>
+          <div class="header-actions">
+            <button id="modal-request-btn" type="button" class="btn btn-accent">Solicitar préstamo</button>
+            <button id="modal-done-btn" type="button" class="btn btn-primary">
+              Cerrar
+            </button>
+          </div>
         </div>
       </div>
     </div>
   </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
 </body>
 </html>

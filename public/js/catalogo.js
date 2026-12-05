@@ -1,17 +1,27 @@
-// Lógica del catálogo público: consulta /api/libros y renderiza tarjetas de forma segura con textContent.
+// Lógica del catálogo público: sesión de lector, estadísticas, búsqueda, ordenamiento, solicitud de préstamo y modal con foco atrapado.
 
 const estado = {
   q: "",
   categoria: "Todas",
   soloDisponibles: false,
-  libros: []
+  orden: "titulo",
+  libros: [],
+  lector: null,
+  libroModalActual: null
 };
 
 const gridEl = document.getElementById("books-grid");
 const counterEl = document.getElementById("results-counter");
 const searchInput = document.getElementById("search-input");
+const sortSelect = document.getElementById("sort-select");
 const toggleBtn = document.getElementById("available-toggle");
 const categoryChips = document.querySelectorAll(".category-chip");
+const modalEl = document.getElementById("book-modal");
+const toastContainerEl = document.getElementById("toast-container");
+
+const guestActionsEl = document.getElementById("reader-guest-actions");
+const userActionsEl = document.getElementById("reader-user-actions");
+const readerNameEl = document.getElementById("reader-name");
 
 const seccionesEstado = {
   grid: document.getElementById("state-grid"),
@@ -22,20 +32,123 @@ const seccionesEstado = {
 
 let temporizadorBusqueda = null;
 let controladorPeticion = null;
+let ultimoFocoAntesModal = null;
+
+function mostrarToast(mensaje, esError = false) {
+  if (!toastContainerEl) return;
+  const toast = document.createElement("div");
+  toast.className = "toast " + (esError ? "toast-error" : "toast-success");
+  toast.setAttribute("role", esError ? "alert" : "status");
+
+  const contenido = document.createElement("div");
+  contenido.className = "toast-content";
+
+  const icono = document.createElement("span");
+  icono.className = "material-symbols-outlined icon-sm " + (esError ? "text-error" : "text-success");
+  icono.setAttribute("aria-hidden", "true");
+  icono.textContent = esError ? "error" : "check_circle";
+
+  const texto = document.createElement("span");
+  texto.textContent = mensaje;
+
+  contenido.appendChild(icono);
+  contenido.appendChild(texto);
+
+  const cerrar = document.createElement("button");
+  cerrar.type = "button";
+  cerrar.className = "toast-close";
+  cerrar.setAttribute("aria-label", "Cerrar aviso");
+  const ic = document.createElement("span");
+  ic.className = "material-symbols-outlined icon-sm";
+  ic.setAttribute("aria-hidden", "true");
+  ic.textContent = "close";
+  cerrar.appendChild(ic);
+  cerrar.addEventListener("click", () => toast.remove());
+
+  toast.appendChild(contenido);
+  toast.appendChild(cerrar);
+  toastContainerEl.appendChild(toast);
+  setTimeout(() => toast.remove(), 4500);
+}
 
 /**
- * Muestra exactamente una sección de estado (grid, loading, empty o error).
+ * Consulta GET /api/cuenta para saber si hay sesión de lector activa.
  */
+async function cargarSesionLector() {
+  try {
+    const resp = await fetch("/api/cuenta");
+    if (!resp.ok) {
+      estado.lector = null;
+      guestActionsEl.classList.remove("hidden");
+      userActionsEl.classList.add("hidden");
+      return;
+    }
+    const data = await resp.json();
+    estado.lector = data.socio || null;
+    if (estado.lector) {
+      readerNameEl.textContent = estado.lector.nombre;
+      guestActionsEl.classList.add("hidden");
+      userActionsEl.classList.remove("hidden");
+    } else {
+      guestActionsEl.classList.remove("hidden");
+      userActionsEl.classList.add("hidden");
+    }
+  } catch {
+    estado.lector = null;
+    guestActionsEl.classList.remove("hidden");
+    userActionsEl.classList.add("hidden");
+  }
+}
+
+/**
+ * Solicita el préstamo de un libro o redirige a cuenta.html si no hay sesión.
+ */
+async function solicitarPrestamo(libro, boton) {
+  if (!libro || libro.ejemplares_disponibles <= 0) return;
+  if (!estado.lector) {
+    window.location.href = "/cuenta.html?aviso=solicitar";
+    return;
+  }
+
+  if (boton) boton.disabled = true;
+  try {
+    const resp = await fetch("/api/solicitudes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ libro_id: libro.id })
+    });
+    const data = await resp.json().catch(() => null);
+    if (!resp.ok) {
+      throw new Error(data?.error || `Error HTTP ${resp.status}`);
+    }
+    mostrarToast(`Solicitud enviada para "${libro.titulo}". Recoge tu libro tras la aprobación.`);
+  } catch (err) {
+    mostrarToast(err.message, true);
+  } finally {
+    if (boton) boton.disabled = libro.ejemplares_disponibles <= 0;
+  }
+}
+
 function mostrarEstado(nombre) {
   for (const [clave, seccion] of Object.entries(seccionesEstado)) {
     seccion.classList.toggle("hidden", clave !== nombre);
   }
 }
 
-/**
- * Crea el elemento de portada (imagen real o marcador de posición) sin usar innerHTML.
- */
-function crearElementoPortada(libro, iconoGrande) {
+async function cargarEstadisticasCatalogo() {
+  try {
+    const resp = await fetch("/api/estadisticas");
+    if (!resp.ok) return;
+    const data = await resp.json();
+    document.getElementById("cat-stat-libros").textContent = String(data.libros ?? 0);
+    document.getElementById("cat-stat-disponibles").textContent = String(data.ejemplares_disponibles ?? 0);
+    document.getElementById("cat-stat-activos").textContent = String(data.prestamos_activos ?? 0);
+  } catch {
+    // Mantiene el guion si falla la consulta de estadísticas.
+  }
+}
+
+function crearElementoPortada(libro) {
   if (libro.portada_url) {
     const img = document.createElement("img");
     img.src = libro.portada_url;
@@ -48,7 +161,7 @@ function crearElementoPortada(libro, iconoGrande) {
   placeholder.className = "cover-placeholder";
 
   const icono = document.createElement("span");
-  icono.className = "material-symbols-outlined " + (iconoGrande ? "icon-xl" : "icon-xl");
+  icono.className = "material-symbols-outlined icon-xl";
   icono.setAttribute("aria-hidden", "true");
   icono.textContent = "auto_stories";
 
@@ -61,9 +174,6 @@ function crearElementoPortada(libro, iconoGrande) {
   return placeholder;
 }
 
-/**
- * Construye una tarjeta de libro accesible usando createElement y textContent.
- */
 function crearTarjetaLibro(libro) {
   const disponible = libro.ejemplares_disponibles > 0;
 
@@ -75,7 +185,7 @@ function crearTarjetaLibro(libro) {
 
   const coverBox = document.createElement("div");
   coverBox.className = "cover-box";
-  coverBox.appendChild(crearElementoPortada(libro, false));
+  coverBox.appendChild(crearElementoPortada(libro));
 
   const header = document.createElement("header");
   const meta = document.createElement("div");
@@ -113,7 +223,22 @@ function crearTarjetaLibro(libro) {
     ? `Disponible ${libro.ejemplares_disponibles} de ${libro.ejemplares_total}`
     : "Agotado";
 
+  const reqBtn = document.createElement("button");
+  reqBtn.type = "button";
+  reqBtn.className = "btn btn-sm " + (disponible ? "btn-accent" : "btn-subtle");
+  if (disponible) {
+    reqBtn.textContent = "Solicitar préstamo";
+  } else {
+    reqBtn.disabled = true;
+    reqBtn.textContent = "Sin ejemplares disponibles";
+  }
+  reqBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    solicitarPrestamo(libro, reqBtn);
+  });
+
   footer.appendChild(badge);
+  footer.appendChild(reqBtn);
 
   card.appendChild(coverBox);
   card.appendChild(header);
@@ -122,32 +247,48 @@ function crearTarjetaLibro(libro) {
   return card;
 }
 
-/**
- * Pinta la grilla con los libros recibidos de la API.
- */
+function obtenerLibrosOrdenados(libros) {
+  const copia = [...libros];
+  const criterio = estado.orden;
+
+  copia.sort((a, b) => {
+    if (criterio === "autor") {
+      return String(a.autor || "").localeCompare(String(b.autor || ""), "es", { sensitivity: "base" });
+    }
+    if (criterio === "anio") {
+      return (Number(b.anio) || 0) - (Number(a.anio) || 0);
+    }
+    if (criterio === "disponibilidad") {
+      const diff = (Number(b.ejemplares_disponibles) || 0) - (Number(a.ejemplares_disponibles) || 0);
+      if (diff !== 0) return diff;
+    }
+    return String(a.titulo || "").localeCompare(String(b.titulo || ""), "es", { sensitivity: "base" });
+  });
+
+  return copia;
+}
+
 function renderizarLibros(libros) {
   gridEl.replaceChildren();
+  const ordenados = obtenerLibrosOrdenados(libros);
 
-  if (libros.length === 0) {
+  if (ordenados.length === 0) {
     counterEl.textContent = "Mostrando 0 libros";
     mostrarEstado("empty");
     return;
   }
 
   const fragment = document.createDocumentFragment();
-  for (const libro of libros) {
+  for (const libro of ordenados) {
     fragment.appendChild(crearTarjetaLibro(libro));
   }
   gridEl.appendChild(fragment);
 
-  const etiqueta = libros.length === 1 ? "libro" : "libros";
-  counterEl.textContent = `Mostrando ${libros.length} ${etiqueta}`;
+  const etiqueta = ordenados.length === 1 ? "libro" : "libros";
+  counterEl.textContent = `Mostrando ${ordenados.length} ${etiqueta}`;
   mostrarEstado("grid");
 }
 
-/**
- * Consulta GET /api/libros con los filtros actuales.
- */
 async function cargarLibros() {
   if (controladorPeticion) {
     controladorPeticion.abort();
@@ -186,12 +327,12 @@ async function cargarLibros() {
   }
 }
 
-/**
- * Abre el modal de detalle para un libro seleccionado.
- */
-function abrirModal(bookId) {
+function abrirModal(bookId, disparador) {
   const libro = estado.libros.find((b) => String(b.id) === String(bookId));
   if (!libro) return;
+
+  estado.libroModalActual = libro;
+  ultimoFocoAntesModal = disparador || document.activeElement;
 
   const disponible = libro.ejemplares_disponibles > 0;
   document.getElementById("modal-category").textContent = libro.categoria;
@@ -199,6 +340,8 @@ function abrirModal(bookId) {
   document.getElementById("modal-author").textContent = libro.autor;
   document.getElementById("modal-code").textContent = libro.codigo;
   document.getElementById("modal-year").textContent = libro.anio ? String(libro.anio) : "No registrado";
+  document.getElementById("modal-total").textContent = String(libro.ejemplares_total);
+  document.getElementById("modal-disponibles").textContent = String(libro.ejemplares_disponibles);
 
   const badge = document.getElementById("modal-badge");
   badge.className = "badge " + (disponible ? "badge-success" : "badge-error");
@@ -206,15 +349,57 @@ function abrirModal(bookId) {
     ? `Disponible ${libro.ejemplares_disponibles} de ${libro.ejemplares_total}`
     : "Agotado";
 
-  const coverWrap = document.getElementById("modal-cover-wrap");
-  coverWrap.replaceChildren(crearElementoPortada(libro, true));
+  const modalReqBtn = document.getElementById("modal-request-btn");
+  if (disponible) {
+    modalReqBtn.disabled = false;
+    modalReqBtn.textContent = "Solicitar préstamo";
+    modalReqBtn.className = "btn btn-accent";
+  } else {
+    modalReqBtn.disabled = true;
+    modalReqBtn.textContent = "Sin ejemplares disponibles";
+    modalReqBtn.className = "btn btn-subtle";
+  }
 
-  document.getElementById("book-modal").classList.remove("hidden");
+  const coverWrap = document.getElementById("modal-cover-wrap");
+  coverWrap.replaceChildren(crearElementoPortada(libro));
+
+  modalEl.classList.remove("hidden");
   document.getElementById("close-modal-btn").focus();
 }
 
 function cerrarModal() {
-  document.getElementById("book-modal").classList.add("hidden");
+  if (modalEl.classList.contains("hidden")) return;
+  modalEl.classList.add("hidden");
+  estado.libroModalActual = null;
+  if (ultimoFocoAntesModal && typeof ultimoFocoAntesModal.focus === "function") {
+    ultimoFocoAntesModal.focus();
+  }
+  ultimoFocoAntesModal = null;
+}
+
+function manejarFocoModal(e) {
+  if (modalEl.classList.contains("hidden")) return;
+  if (e.key === "Escape") {
+    cerrarModal();
+    return;
+  }
+  if (e.key !== "Tab") return;
+
+  const enfocables = Array.from(
+    modalEl.querySelectorAll("button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex='-1'])")
+  );
+  if (enfocables.length === 0) return;
+
+  const primero = enfocables[0];
+  const ultimo = enfocables[enfocables.length - 1];
+
+  if (e.shiftKey && document.activeElement === primero) {
+    e.preventDefault();
+    ultimo.focus();
+  } else if (!e.shiftKey && document.activeElement === ultimo) {
+    e.preventDefault();
+    primero.focus();
+  }
 }
 
 function actualizarChipsCategoria() {
@@ -224,11 +409,27 @@ function actualizarChipsCategoria() {
   });
 }
 
-// Eventos de búsqueda y filtros
+// Eventos de sesión lector en encabezado
+document.getElementById("reader-logout-btn").addEventListener("click", async () => {
+  try {
+    await fetch("/api/cuenta/logout", { method: "POST" });
+  } catch {
+    // Ignora error de red al cerrar sesión.
+  }
+  await cargarSesionLector();
+  mostrarToast("Sesión cerrada.");
+});
+
+// Eventos de búsqueda, filtros y ordenamiento
 searchInput.addEventListener("input", (e) => {
   estado.q = e.target.value;
   clearTimeout(temporizadorBusqueda);
   temporizadorBusqueda = setTimeout(cargarLibros, 220);
+});
+
+sortSelect.addEventListener("change", (e) => {
+  estado.orden = e.target.value;
+  renderizarLibros(estado.libros);
 });
 
 categoryChips.forEach((chip) => {
@@ -249,7 +450,9 @@ document.getElementById("reset-filters-btn").addEventListener("click", () => {
   estado.q = "";
   estado.categoria = "Todas";
   estado.soloDisponibles = false;
+  estado.orden = "titulo";
   searchInput.value = "";
+  sortSelect.value = "titulo";
   toggleBtn.setAttribute("aria-checked", "false");
   actualizarChipsCategoria();
   cargarLibros();
@@ -259,28 +462,35 @@ document.getElementById("retry-btn").addEventListener("click", cargarLibros);
 
 // Eventos del modal
 gridEl.addEventListener("click", (e) => {
+  if (e.target.closest("button")) return;
   const card = e.target.closest(".book-card");
-  if (card) abrirModal(card.dataset.bookId);
+  if (card) abrirModal(card.dataset.bookId, card);
 });
 
 gridEl.addEventListener("keydown", (e) => {
+  if (e.target.closest("button")) return;
   if (e.key === "Enter" || e.key === " ") {
     const card = e.target.closest(".book-card");
     if (card) {
       e.preventDefault();
-      abrirModal(card.dataset.bookId);
+      abrirModal(card.dataset.bookId, card);
     }
   }
 });
 
+document.getElementById("modal-request-btn").addEventListener("click", (e) => {
+  if (estado.libroModalActual) {
+    solicitarPrestamo(estado.libroModalActual, e.currentTarget);
+  }
+});
 document.getElementById("close-modal-btn").addEventListener("click", cerrarModal);
 document.getElementById("modal-done-btn").addEventListener("click", cerrarModal);
-document.getElementById("book-modal").addEventListener("click", (e) => {
+modalEl.addEventListener("click", (e) => {
   if (e.target.id === "book-modal") cerrarModal();
 });
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") cerrarModal();
-});
+document.addEventListener("keydown", manejarFocoModal);
 
 // Carga inicial desde la API
+cargarSesionLector();
+cargarEstadisticasCatalogo();
 cargarLibros();

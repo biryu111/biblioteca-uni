@@ -1,4 +1,4 @@
-// Worker principal de Biblioteca Universitaria: router, API pública y de bibliotecario, autenticación HMAC, D1, R2 y assets.
+// Worker principal de Biblioteca Universitaria: router, API pública, cuentas de lectores, panel de bibliotecario, D1, R2 y assets.
 
 // Cabeceras de seguridad aplicadas a todas las respuestas (API y archivos estáticos).
 const CABECERAS_SEGURIDAD = {
@@ -9,8 +9,10 @@ const CABECERAS_SEGURIDAD = {
 };
 
 const NOMBRE_COOKIE_SESION = "sid";
+const NOMBRE_COOKIE_LECTOR = "uid";
 const DURACION_SESION_SEG = 28800; // 8 horas
 const MAX_TAMANO_PORTADA = 2 * 1024 * 1024; // 2 MB
+const PBKDF2_ITERACIONES = 100000;
 
 /**
  * Adjunta las cabeceras de seguridad a una respuesta existente sin perder las originales.
@@ -84,6 +86,18 @@ function desdeBase64Url(texto) {
 }
 
 /**
+ * Compara dos arreglos de bytes en tiempo constante.
+ */
+function compararBytesTiempoConstante(bytesA, bytesB) {
+  if (bytesA.length !== bytesB.length) return false;
+  let diferencia = 0;
+  for (let i = 0; i < bytesA.length; i++) {
+    diferencia |= bytesA[i] ^ bytesB[i];
+  }
+  return diferencia === 0;
+}
+
+/**
  * Compara dos cadenas en tiempo constante mediante sus resúmenes SHA-256.
  */
 async function compararTiempoConstante(a, b) {
@@ -92,13 +106,31 @@ async function compararTiempoConstante(a, b) {
     crypto.subtle.digest("SHA-256", encoder.encode(String(a))),
     crypto.subtle.digest("SHA-256", encoder.encode(String(b)))
   ]);
-  const bytesA = new Uint8Array(hashA);
-  const bytesB = new Uint8Array(hashB);
-  let diferencia = 0;
-  for (let i = 0; i < bytesA.length; i++) {
-    diferencia |= bytesA[i] ^ bytesB[i];
-  }
-  return diferencia === 0;
+  return compararBytesTiempoConstante(new Uint8Array(hashA), new Uint8Array(hashB));
+}
+
+/**
+ * Deriva un hash de 256 bits usando PBKDF2-SHA256 con 100000 iteraciones.
+ */
+async function derivarHashPassword(password, saltBytes) {
+  const clave = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt: saltBytes,
+      iterations: PBKDF2_ITERACIONES,
+      hash: "SHA-256"
+    },
+    clave,
+    256
+  );
+  return new Uint8Array(bits);
 }
 
 /**
@@ -115,11 +147,11 @@ async function obtenerClaveHmac(secret, usos) {
 }
 
 /**
- * Genera el token de sesión firmado con HMAC-SHA256 y expiración.
+ * Firma un objeto de sesión con HMAC-SHA256 y expiración.
  */
-async function crearTokenSesion(secret) {
+async function firmarPayloadSesion(secret, datos) {
   const exp = Math.floor(Date.now() / 1000) + DURACION_SESION_SEG;
-  const payload = aBase64Url(new TextEncoder().encode(JSON.stringify({ role: "admin", exp })));
+  const payload = aBase64Url(new TextEncoder().encode(JSON.stringify({ ...datos, exp })));
   const clave = await obtenerClaveHmac(secret, ["sign"]);
   const firma = await crypto.subtle.sign("HMAC", clave, new TextEncoder().encode(payload));
   return `${payload}.${aBase64Url(firma)}`;
@@ -144,45 +176,57 @@ function obtenerCookie(request, nombre) {
 }
 
 /**
- * Verifica que la cookie sid exista, tenga firma HMAC válida y no haya expirado.
+ * Verifica una cookie firmada con HMAC-SHA256 y devuelve su payload o null.
  */
-async function verificarSesion(request, env) {
-  if (!env.SESSION_SECRET) return false;
-  const token = obtenerCookie(request, NOMBRE_COOKIE_SESION);
-  if (!token) return false;
+async function leerTokenSesion(request, env, nombreCookie) {
+  if (!env.SESSION_SECRET) return null;
+  const token = obtenerCookie(request, nombreCookie);
+  if (!token) return null;
 
   const partes = token.split(".");
-  if (partes.length !== 2) return false;
+  if (partes.length !== 2) return null;
   const [payloadB64, firmaB64] = partes;
-  if (!payloadB64 || !firmaB64) return false;
+  if (!payloadB64 || !firmaB64) return null;
 
   try {
     const clave = await obtenerClaveHmac(env.SESSION_SECRET, ["verify"]);
-    const firmaBytes = desdeBase64Url(firmaB64);
     const valida = await crypto.subtle.verify(
       "HMAC",
       clave,
-      firmaBytes,
+      desdeBase64Url(firmaB64),
       new TextEncoder().encode(payloadB64)
     );
-    if (!valida) return false;
+    if (!valida) return null;
 
-    const payloadJson = new TextDecoder().decode(desdeBase64Url(payloadB64));
-    const datos = JSON.parse(payloadJson);
+    const datos = JSON.parse(new TextDecoder().decode(desdeBase64Url(payloadB64)));
     const ahora = Math.floor(Date.now() / 1000);
-    return datos?.role === "admin" && typeof datos?.exp === "number" && datos.exp > ahora;
+    if (typeof datos?.exp !== "number" || datos.exp <= ahora) return null;
+    return datos;
   } catch {
-    return false;
+    return null;
   }
 }
 
+async function verificarSesionAdmin(request, env) {
+  const datos = await leerTokenSesion(request, env, NOMBRE_COOKIE_SESION);
+  return datos?.role === "admin";
+}
+
+async function verificarSesionLector(request, env) {
+  const datos = await leerTokenSesion(request, env, NOMBRE_COOKIE_LECTOR);
+  if (datos?.role === "lector" && Number.isInteger(datos?.socio_id)) {
+    return datos.socio_id;
+  }
+  return null;
+}
+
 /**
- * Construye la cabecera Set-Cookie para iniciar o cerrar sesión según el protocolo.
+ * Construye la cabecera Set-Cookie para una cookie de sesión.
  */
-function construirCookieSesion(request, valor, maxAge) {
+function construirCookie(request, nombre, valor, maxAge) {
   const url = new URL(request.url);
   const partes = [
-    `${NOMBRE_COOKIE_SESION}=${valor}`,
+    `${nombre}=${valor}`,
     "HttpOnly",
     "SameSite=Strict",
     "Path=/",
@@ -215,6 +259,14 @@ function verificarOrigen(request) {
     return false;
   }
   return true;
+}
+
+function esCorreoValido(email) {
+  return typeof email === "string" && email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function esPasswordValida(password) {
+  return typeof password === "string" && password.length >= 8 && password.length <= 128;
 }
 
 /**
@@ -253,9 +305,6 @@ function detectarTipoImagen(bytes) {
   return null;
 }
 
-/**
- * Formatea una fila de libro para exponer portada_url.
- */
 function formatearLibro(fila) {
   return {
     id: fila.id,
@@ -389,7 +438,7 @@ async function manejarEstadisticas(env) {
 }
 
 async function manejarSesion(request, env) {
-  const admin = await verificarSesion(request, env);
+  const admin = await verificarSesionAdmin(request, env);
   return responderJson({ admin });
 }
 
@@ -408,11 +457,11 @@ async function manejarLogin(request, env) {
     return responderError(401, "Contraseña incorrecta");
   }
 
-  const token = await crearTokenSesion(env.SESSION_SECRET);
+  const token = await firmarPayloadSesion(env.SESSION_SECRET, { role: "admin" });
   return responderJson(
     { admin: true },
     200,
-    { "Set-Cookie": construirCookieSesion(request, token, DURACION_SESION_SEG) }
+    { "Set-Cookie": construirCookie(request, NOMBRE_COOKIE_SESION, token, DURACION_SESION_SEG) }
   );
 }
 
@@ -420,11 +469,350 @@ async function manejarLogout(request) {
   return responderJson(
     { admin: false },
     200,
-    { "Set-Cookie": construirCookieSesion(request, "", 0) }
+    { "Set-Cookie": construirCookie(request, NOMBRE_COOKIE_SESION, "", 0) }
   );
 }
 
-// --- Manejadores de bibliotecario (requieren sesión) ---
+// --- Manejadores de cuentas de lectores ---
+
+async function manejarRegistroCuenta(request, env) {
+  if (!env.SESSION_SECRET) {
+    return responderError(503, "Autenticación no configurada en el servidor");
+  }
+
+  const cuerpo = await leerJson(request);
+  if (!cuerpo) {
+    return responderError(400, "Cuerpo JSON inválido");
+  }
+
+  const nombre = String(cuerpo.nombre || "").trim();
+  const escuela = String(cuerpo.escuela || "").trim();
+  const email = String(cuerpo.email || "").trim().toLowerCase();
+  const password = cuerpo.password;
+
+  if (!nombre || !escuela || !email) {
+    return responderError(400, "Nombre, escuela y correo son obligatorios");
+  }
+  if (!esCorreoValido(email)) {
+    return responderError(400, "El formato del correo electrónico no es válido");
+  }
+  if (!esPasswordValida(password)) {
+    return responderError(400, "La contraseña debe tener entre 8 y 128 caracteres");
+  }
+
+  const existente = await env.DB.prepare(
+    "SELECT id FROM socios WHERE LOWER(email) = ?"
+  )
+    .bind(email)
+    .first();
+
+  if (existente) {
+    return responderError(409, "Ya existe una cuenta registrada con ese correo");
+  }
+
+  const salBytes = crypto.getRandomValues(new Uint8Array(16));
+  const hashBytes = await derivarHashPassword(password, salBytes);
+  const passwordSalt = aBase64Url(salBytes);
+  const passwordHash = aBase64Url(hashBytes);
+
+  const maxRow = await env.DB.prepare("SELECT COALESCE(MAX(id), 0) AS max_id FROM socios").first();
+  let numero = Number(maxRow?.max_id ?? 0) + 1;
+  let codigo = `S-${String(numero).padStart(3, "0")}`;
+
+  // Garantiza unicidad si ya existiera un código manual con ese formato.
+  for (let intento = 0; intento < 10; intento++) {
+    const colision = await env.DB.prepare("SELECT id FROM socios WHERE codigo = ?")
+      .bind(codigo)
+      .first();
+    if (!colision) break;
+    numero += 1;
+    codigo = `S-${String(numero).padStart(3, "0")}`;
+  }
+
+  try {
+    const res = await env.DB.prepare(
+      `INSERT INTO socios (codigo, nombre, escuela, email, activo, password_hash, password_salt, limite_prestamos)
+       VALUES (?, ?, ?, ?, 1, ?, ?, 3)`
+    )
+      .bind(codigo, nombre, escuela, email, passwordHash, passwordSalt)
+      .run();
+
+    const socioId = res.meta?.last_row_id;
+    const socio = await env.DB.prepare(
+      "SELECT id, codigo, nombre, escuela, email, activo, limite_prestamos FROM socios WHERE id = ?"
+    )
+      .bind(socioId)
+      .first();
+
+    const token = await firmarPayloadSesion(env.SESSION_SECRET, {
+      role: "lector",
+      socio_id: socio.id
+    });
+
+    return responderJson(
+      { socio },
+      201,
+      { "Set-Cookie": construirCookie(request, NOMBRE_COOKIE_LECTOR, token, DURACION_SESION_SEG) }
+    );
+  } catch (err) {
+    if (String(err.message || "").includes("UNIQUE")) {
+      return responderError(409, "Ya existe una cuenta con ese correo o código");
+    }
+    throw err;
+  }
+}
+
+async function manejarLoginCuenta(request, env) {
+  if (!env.SESSION_SECRET) {
+    return responderError(503, "Autenticación no configurada en el servidor");
+  }
+
+  const cuerpo = await leerJson(request);
+  if (!cuerpo) {
+    return responderError(400, "Cuerpo JSON inválido");
+  }
+
+  const email = String(cuerpo.email || "").trim().toLowerCase();
+  const password = cuerpo.password;
+
+  if (!email || typeof password !== "string" || !password) {
+    return responderError(400, "Debes enviar correo y contraseña");
+  }
+
+  const socio = await env.DB.prepare(
+    `SELECT id, codigo, nombre, escuela, email, activo, limite_prestamos, password_hash, password_salt
+     FROM socios
+     WHERE LOWER(email) = ?`
+  )
+    .bind(email)
+    .first();
+
+  if (!socio || !socio.password_hash || !socio.password_salt) {
+    return responderError(401, "Correo o contraseña incorrectos");
+  }
+
+  const salBytes = desdeBase64Url(socio.password_salt);
+  const hashEsperado = desdeBase64Url(socio.password_hash);
+  const hashCalculado = await derivarHashPassword(password, salBytes);
+
+  if (!compararBytesTiempoConstante(hashCalculado, hashEsperado)) {
+    return responderError(401, "Correo o contraseña incorrectos");
+  }
+
+  if (socio.activo !== 1) {
+    return responderError(403, "Tu cuenta de socio está inactiva");
+  }
+
+  const token = await firmarPayloadSesion(env.SESSION_SECRET, {
+    role: "lector",
+    socio_id: socio.id
+  });
+
+  const socioPublico = {
+    id: socio.id,
+    codigo: socio.codigo,
+    nombre: socio.nombre,
+    escuela: socio.escuela,
+    email: socio.email,
+    activo: socio.activo,
+    limite_prestamos: socio.limite_prestamos
+  };
+
+  return responderJson(
+    { socio: socioPublico },
+    200,
+    { "Set-Cookie": construirCookie(request, NOMBRE_COOKIE_LECTOR, token, DURACION_SESION_SEG) }
+  );
+}
+
+async function manejarLogoutCuenta(request) {
+  return responderJson(
+    { ok: true },
+    200,
+    { "Set-Cookie": construirCookie(request, NOMBRE_COOKIE_LECTOR, "", 0) }
+  );
+}
+
+async function manejarObtenerCuenta(socioId, env) {
+  const socio = await env.DB.prepare(
+    "SELECT id, codigo, nombre, escuela, email, activo, limite_prestamos FROM socios WHERE id = ?"
+  )
+    .bind(socioId)
+    .first();
+
+  if (!socio) {
+    return responderError(401, "Sesión de lector inválida");
+  }
+
+  const [resPrestamos, resSolicitudes] = await Promise.all([
+    env.DB.prepare(
+      `SELECT p.id, p.libro_id, p.fecha_prestamo, p.fecha_vencimiento,
+              l.codigo AS libro_codigo, l.titulo AS libro_titulo,
+              CASE
+                WHEN p.fecha_vencimiento < date('now') THEN 'vencido'
+                ELSE 'activo'
+              END AS estado
+       FROM prestamos p
+       JOIN libros l ON l.id = p.libro_id
+       WHERE p.socio_id = ? AND p.fecha_devolucion IS NULL
+       ORDER BY p.fecha_vencimiento ASC`
+    )
+      .bind(socioId)
+      .all(),
+    env.DB.prepare(
+      `SELECT s.id, s.libro_id, s.estado, s.creado_en, s.resuelto_en,
+              l.codigo AS libro_codigo, l.titulo AS libro_titulo
+       FROM solicitudes s
+       JOIN libros l ON l.id = s.libro_id
+       WHERE s.socio_id = ?
+       ORDER BY s.id DESC`
+    )
+      .bind(socioId)
+      .all()
+  ]);
+
+  return responderJson({
+    socio,
+    limite_prestamos: socio.limite_prestamos,
+    prestamos_activos: resPrestamos.results || [],
+    solicitudes: resSolicitudes.results || []
+  });
+}
+
+async function manejarCrearSolicitud(socioId, request, env) {
+  const cuerpo = await leerJson(request);
+  if (!cuerpo) {
+    return responderError(400, "Cuerpo JSON inválido");
+  }
+
+  const libroId = Number(cuerpo.libro_id);
+  if (!Number.isInteger(libroId) || libroId <= 0) {
+    return responderError(400, "Identificador de libro inválido");
+  }
+
+  const socio = await env.DB.prepare(
+    "SELECT id, activo, limite_prestamos FROM socios WHERE id = ?"
+  )
+    .bind(socioId)
+    .first();
+
+  if (!socio) {
+    return responderError(401, "Sesión de lector inválida");
+  }
+  if (socio.activo !== 1) {
+    return responderError(409, "Tu cuenta de socio está inactiva");
+  }
+
+  const libro = await env.DB.prepare(
+    "SELECT id, codigo, titulo, ejemplares_disponibles FROM libros WHERE id = ?"
+  )
+    .bind(libroId)
+    .first();
+
+  if (!libro) {
+    return responderError(404, "Libro no encontrado");
+  }
+  if (libro.ejemplares_disponibles <= 0) {
+    return responderError(409, "No hay ejemplares disponibles de este libro");
+  }
+
+  const yaPendiente = await env.DB.prepare(
+    "SELECT id FROM solicitudes WHERE socio_id = ? AND libro_id = ? AND estado = 'pendiente'"
+  )
+    .bind(socioId, libroId)
+    .first();
+
+  if (yaPendiente) {
+    return responderError(409, "Ya tienes una solicitud pendiente para este libro");
+  }
+
+  const [resPrestamos, resPendientes] = await Promise.all([
+    env.DB.prepare(
+      `SELECT COUNT(*) AS activos,
+              COALESCE(SUM(CASE WHEN fecha_vencimiento < date('now') THEN 1 ELSE 0 END), 0) AS vencidos
+       FROM prestamos
+       WHERE socio_id = ? AND fecha_devolucion IS NULL`
+    )
+      .bind(socioId)
+      .first(),
+    env.DB.prepare(
+      "SELECT COUNT(*) AS pendientes FROM solicitudes WHERE socio_id = ? AND estado = 'pendiente'"
+    )
+      .bind(socioId)
+      .first()
+  ]);
+
+  if (Number(resPrestamos?.vencidos ?? 0) > 0) {
+    return responderError(409, "Tienes un préstamo vencido; devuélvelo antes de solicitar otro");
+  }
+
+  const activos = Number(resPrestamos?.activos ?? 0);
+  const pendientes = Number(resPendientes?.pendientes ?? 0);
+  if (activos + pendientes >= socio.limite_prestamos) {
+    return responderError(
+      409,
+      `Alcanzaste tu límite de ${socio.limite_prestamos} entre préstamos activos y solicitudes pendientes`
+    );
+  }
+
+  try {
+    const res = await env.DB.prepare(
+      "INSERT INTO solicitudes (libro_id, socio_id) VALUES (?, ?)"
+    )
+      .bind(libroId, socioId)
+      .run();
+
+    const solicitud = await env.DB.prepare(
+      `SELECT s.id, s.libro_id, s.socio_id, s.estado, s.creado_en, s.resuelto_en,
+              l.codigo AS libro_codigo, l.titulo AS libro_titulo
+       FROM solicitudes s
+       JOIN libros l ON l.id = s.libro_id
+       WHERE s.id = ?`
+    )
+      .bind(res.meta?.last_row_id)
+      .first();
+
+    return responderJson({ solicitud }, 201);
+  } catch (err) {
+    if (String(err.message || "").includes("UNIQUE")) {
+      return responderError(409, "Ya tienes una solicitud pendiente para este libro");
+    }
+    throw err;
+  }
+}
+
+async function manejarCancelarSolicitud(idParam, socioId, env) {
+  if (!/^\d+$/.test(idParam)) {
+    return responderError(400, "Identificador de solicitud inválido");
+  }
+  const id = Number(idParam);
+
+  const solicitud = await env.DB.prepare(
+    "SELECT id, socio_id, estado FROM solicitudes WHERE id = ?"
+  )
+    .bind(id)
+    .first();
+
+  if (!solicitud) {
+    return responderError(404, "Solicitud no encontrada");
+  }
+  if (solicitud.socio_id !== socioId) {
+    return responderError(403, "No puedes cancelar solicitudes de otro socio");
+  }
+  if (solicitud.estado !== "pendiente") {
+    return responderError(409, "Solo se pueden cancelar solicitudes pendientes");
+  }
+
+  await env.DB.prepare(
+    "UPDATE solicitudes SET estado = 'cancelada', resuelto_en = datetime('now') WHERE id = ? AND estado = 'pendiente'"
+  )
+    .bind(id)
+    .run();
+
+  return responderJson({ ok: true, id });
+}
+
+// --- Manejadores de bibliotecario (requieren sesión admin) ---
 
 async function manejarCrearLibro(request, env) {
   const cuerpo = await leerJson(request);
@@ -593,7 +981,7 @@ async function manejarEliminarLibro(idParam, env) {
     if (String(err.message || "").includes("FOREIGN KEY")) {
       return responderError(
         409,
-        "No se puede eliminar el libro porque tiene historial de préstamos"
+        "No se puede eliminar el libro porque tiene historial de préstamos o solicitudes"
       );
     }
     throw err;
@@ -677,7 +1065,7 @@ async function manejarSubirPortada(idParam, request, env) {
 
 async function manejarListarSocios(env) {
   const { results } = await env.DB.prepare(
-    "SELECT id, codigo, nombre, escuela, email, activo FROM socios ORDER BY codigo ASC"
+    "SELECT id, codigo, nombre, escuela, email, activo, limite_prestamos FROM socios ORDER BY codigo ASC"
   ).all();
   return responderJson({ socios: results || [] });
 }
@@ -691,22 +1079,30 @@ async function manejarCrearSocio(request, env) {
   const codigo = String(cuerpo.codigo || "").trim();
   const nombre = String(cuerpo.nombre || "").trim();
   const escuela = String(cuerpo.escuela || "").trim();
-  const email = cuerpo.email ? String(cuerpo.email).trim() : null;
+  const email = cuerpo.email ? String(cuerpo.email).trim().toLowerCase() : null;
   const activo = cuerpo.activo === 0 || cuerpo.activo === false ? 0 : 1;
+  const limite =
+    cuerpo.limite_prestamos === undefined ? 3 : Number(cuerpo.limite_prestamos);
 
   if (!codigo || !nombre || !escuela) {
     return responderError(400, "Código, nombre y escuela son obligatorios");
   }
+  if (email && !esCorreoValido(email)) {
+    return responderError(400, "El formato del correo electrónico no es válido");
+  }
+  if (!Number.isInteger(limite) || limite < 1 || limite > 10) {
+    return responderError(400, "El límite de préstamos debe ser un entero entre 1 y 10");
+  }
 
   try {
     const res = await env.DB.prepare(
-      "INSERT INTO socios (codigo, nombre, escuela, email, activo) VALUES (?, ?, ?, ?, ?)"
+      "INSERT INTO socios (codigo, nombre, escuela, email, activo, limite_prestamos) VALUES (?, ?, ?, ?, ?, ?)"
     )
-      .bind(codigo, nombre, escuela, email, activo)
+      .bind(codigo, nombre, escuela, email, activo, limite)
       .run();
 
     const socio = await env.DB.prepare(
-      "SELECT id, codigo, nombre, escuela, email, activo FROM socios WHERE id = ?"
+      "SELECT id, codigo, nombre, escuela, email, activo, limite_prestamos FROM socios WHERE id = ?"
     )
       .bind(res.meta?.last_row_id)
       .first();
@@ -714,10 +1110,66 @@ async function manejarCrearSocio(request, env) {
     return responderJson({ socio }, 201);
   } catch (err) {
     if (String(err.message || "").includes("UNIQUE")) {
-      return responderError(409, "Ya existe un socio con ese código");
+      return responderError(409, "Ya existe un socio con ese código o correo");
     }
     throw err;
   }
+}
+
+async function manejarActualizarSocio(idParam, request, env) {
+  if (!/^\d+$/.test(idParam)) {
+    return responderError(400, "Identificador de socio inválido");
+  }
+  const id = Number(idParam);
+
+  const actual = await env.DB.prepare(
+    "SELECT id, codigo, nombre, escuela, email, activo, limite_prestamos FROM socios WHERE id = ?"
+  )
+    .bind(id)
+    .first();
+
+  if (!actual) {
+    return responderError(404, "Socio no encontrado");
+  }
+
+  const cuerpo = await leerJson(request);
+  if (!cuerpo) {
+    return responderError(400, "Cuerpo JSON inválido");
+  }
+
+  const limite =
+    cuerpo.limite_prestamos === undefined
+      ? actual.limite_prestamos
+      : Number(cuerpo.limite_prestamos);
+  const activo =
+    cuerpo.activo === undefined
+      ? actual.activo
+      : cuerpo.activo === 0 || cuerpo.activo === false
+        ? 0
+        : cuerpo.activo === 1 || cuerpo.activo === true
+          ? 1
+          : null;
+
+  if (!Number.isInteger(limite) || limite < 1 || limite > 10) {
+    return responderError(400, "El límite de préstamos debe ser un entero entre 1 y 10");
+  }
+  if (activo === null) {
+    return responderError(400, "El campo activo debe ser 0 o 1");
+  }
+
+  await env.DB.prepare(
+    "UPDATE socios SET limite_prestamos = ?, activo = ? WHERE id = ?"
+  )
+    .bind(limite, activo, id)
+    .run();
+
+  const socio = await env.DB.prepare(
+    "SELECT id, codigo, nombre, escuela, email, activo, limite_prestamos FROM socios WHERE id = ?"
+  )
+    .bind(id)
+    .first();
+
+  return responderJson({ socio });
 }
 
 async function manejarListarPrestamos(request, env) {
@@ -766,7 +1218,7 @@ async function manejarCrearPrestamo(request, env) {
   }
 
   const socio = await env.DB.prepare(
-    "SELECT id, codigo, nombre, activo FROM socios WHERE codigo = ?"
+    "SELECT id, codigo, nombre, activo, limite_prestamos FROM socios WHERE codigo = ?"
   )
     .bind(socioCodigo)
     .first();
@@ -803,11 +1255,13 @@ async function manejarCrearPrestamo(request, env) {
   if (Number(resumenSocio?.vencidos ?? 0) > 0) {
     return responderError(409, "El socio tiene un préstamo vencido");
   }
-  if (Number(resumenSocio?.activos ?? 0) >= 3) {
-    return responderError(409, "El socio ya alcanzó el máximo de 3 préstamos activos");
+  if (Number(resumenSocio?.activos ?? 0) >= socio.limite_prestamos) {
+    return responderError(
+      409,
+      `El socio ya alcanzó su límite de ${socio.limite_prestamos} préstamos activos`
+    );
   }
 
-  // Operación transaccional: registrar préstamo (7 días) y descontar ejemplar disponible.
   const resultados = await env.DB.batch([
     env.DB.prepare(
       `INSERT INTO prestamos (libro_id, socio_id, fecha_prestamo, fecha_vencimiento)
@@ -856,7 +1310,6 @@ async function manejarDevolverPrestamo(idParam, env) {
     return responderError(409, "El préstamo ya fue devuelto");
   }
 
-  // Operación transaccional: marcar devolución y sumar ejemplar disponible.
   await env.DB.batch([
     env.DB.prepare(
       "UPDATE prestamos SET fecha_devolucion = date('now') WHERE id = ? AND fecha_devolucion IS NULL"
@@ -871,10 +1324,143 @@ async function manejarDevolverPrestamo(idParam, env) {
   return responderJson({ ok: true, id });
 }
 
+async function manejarListarSolicitudes(request, env) {
+  const url = new URL(request.url);
+  const estado = (url.searchParams.get("estado") || "").trim().toLowerCase();
+  const estadosValidos = ["pendiente", "aprobada", "rechazada", "cancelada"];
+
+  let where = "";
+  const params = [];
+  if (estado && estado !== "todas" && estado !== "todos") {
+    if (!estadosValidos.includes(estado)) {
+      return responderError(400, "Estado de solicitud inválido");
+    }
+    where = "WHERE sol.estado = ?";
+    params.push(estado);
+  }
+
+  const sql = `
+    SELECT sol.id, sol.libro_id, sol.socio_id, sol.estado, sol.creado_en, sol.resuelto_en,
+           l.codigo AS libro_codigo, l.titulo AS libro_titulo, l.ejemplares_disponibles,
+           s.codigo AS socio_codigo, s.nombre AS socio_nombre, s.activo AS socio_activo, s.limite_prestamos
+    FROM solicitudes sol
+    JOIN libros l ON l.id = sol.libro_id
+    JOIN socios s ON s.id = sol.socio_id
+    ${where}
+    ORDER BY sol.id DESC
+  `;
+
+  let stmt = env.DB.prepare(sql);
+  if (params.length > 0) {
+    stmt = stmt.bind(...params);
+  }
+  const { results } = await stmt.all();
+  return responderJson({ solicitudes: results || [] });
+}
+
+async function manejarAprobarSolicitud(idParam, env) {
+  if (!/^\d+$/.test(idParam)) {
+    return responderError(400, "Identificador de solicitud inválido");
+  }
+  const id = Number(idParam);
+
+  const solicitud = await env.DB.prepare(
+    "SELECT id, libro_id, socio_id, estado FROM solicitudes WHERE id = ?"
+  )
+    .bind(id)
+    .first();
+
+  if (!solicitud) {
+    return responderError(404, "Solicitud no encontrada");
+  }
+  if (solicitud.estado !== "pendiente") {
+    return responderError(409, "La solicitud ya fue resuelta");
+  }
+
+  const [socio, libro, resumenSocio] = await Promise.all([
+    env.DB.prepare("SELECT id, activo, limite_prestamos FROM socios WHERE id = ?")
+      .bind(solicitud.socio_id)
+      .first(),
+    env.DB.prepare("SELECT id, ejemplares_disponibles FROM libros WHERE id = ?")
+      .bind(solicitud.libro_id)
+      .first(),
+    env.DB.prepare(
+      `SELECT COUNT(*) AS activos,
+              COALESCE(SUM(CASE WHEN fecha_vencimiento < date('now') THEN 1 ELSE 0 END), 0) AS vencidos
+       FROM prestamos
+       WHERE socio_id = ? AND fecha_devolucion IS NULL`
+    )
+      .bind(solicitud.socio_id)
+      .first()
+  ]);
+
+  if (!socio || socio.activo !== 1) {
+    return responderError(409, "El socio está inactivo y no puede recibir préstamos");
+  }
+  if (!libro || libro.ejemplares_disponibles <= 0) {
+    return responderError(409, "No hay ejemplares disponibles de este libro");
+  }
+  if (Number(resumenSocio?.vencidos ?? 0) > 0) {
+    return responderError(409, "El socio tiene un préstamo vencido");
+  }
+  if (Number(resumenSocio?.activos ?? 0) >= socio.limite_prestamos) {
+    return responderError(
+      409,
+      `El socio ya alcanzó su límite de ${socio.limite_prestamos} préstamos activos`
+    );
+  }
+
+  // Operación transaccional: aprobar solicitud, crear préstamo a 7 días y descontar ejemplar.
+  await env.DB.batch([
+    env.DB.prepare(
+      "UPDATE solicitudes SET estado = 'aprobada', resuelto_en = datetime('now') WHERE id = ? AND estado = 'pendiente'"
+    ).bind(id),
+    env.DB.prepare(
+      `INSERT INTO prestamos (libro_id, socio_id, fecha_prestamo, fecha_vencimiento)
+       VALUES (?, ?, date('now'), date('now', '+7 days'))`
+    ).bind(solicitud.libro_id, solicitud.socio_id),
+    env.DB.prepare(
+      `UPDATE libros
+       SET ejemplares_disponibles = ejemplares_disponibles - 1
+       WHERE id = ? AND ejemplares_disponibles > 0`
+    ).bind(solicitud.libro_id)
+  ]);
+
+  return responderJson({ ok: true, id });
+}
+
+async function manejarRechazarSolicitud(idParam, env) {
+  if (!/^\d+$/.test(idParam)) {
+    return responderError(400, "Identificador de solicitud inválido");
+  }
+  const id = Number(idParam);
+
+  const solicitud = await env.DB.prepare(
+    "SELECT id, estado FROM solicitudes WHERE id = ?"
+  )
+    .bind(id)
+    .first();
+
+  if (!solicitud) {
+    return responderError(404, "Solicitud no encontrada");
+  }
+  if (solicitud.estado !== "pendiente") {
+    return responderError(409, "La solicitud ya fue resuelta");
+  }
+
+  await env.DB.prepare(
+    "UPDATE solicitudes SET estado = 'rechazada', resuelto_en = datetime('now') WHERE id = ? AND estado = 'pendiente'"
+  )
+    .bind(id)
+    .run();
+
+  return responderJson({ ok: true, id });
+}
+
 // --- Enrutador principal ---
 
 async function exigirAdmin(request, env) {
-  const esAdmin = await verificarSesion(request, env);
+  const esAdmin = await verificarSesionAdmin(request, env);
   if (!esAdmin) {
     return responderError(401, "Sesión de bibliotecario requerida");
   }
@@ -891,6 +1477,70 @@ async function enrutarApi(request, env) {
     if (!verificarOrigen(request)) {
       return responderError(403, "Origen no permitido");
     }
+  }
+
+  // Cuentas de lectores
+  if (path === "/api/cuenta/registro") {
+    if (method === "POST") return manejarRegistroCuenta(request, env);
+    return responderError(405, "Método no permitido", { Allow: "POST" });
+  }
+  if (path === "/api/cuenta/login") {
+    if (method === "POST") return manejarLoginCuenta(request, env);
+    return responderError(405, "Método no permitido", { Allow: "POST" });
+  }
+  if (path === "/api/cuenta/logout") {
+    if (method === "POST") return manejarLogoutCuenta(request);
+    return responderError(405, "Método no permitido", { Allow: "POST" });
+  }
+  if (path === "/api/cuenta") {
+    if (method === "GET") {
+      const socioId = await verificarSesionLector(request, env);
+      if (!socioId) return responderError(401, "Sesión de lector requerida");
+      return manejarObtenerCuenta(socioId, env);
+    }
+    return responderError(405, "Método no permitido", { Allow: "GET" });
+  }
+
+  // Solicitudes (lector y bibliotecario)
+  const matchCancelarSol = path.match(/^\/api\/solicitudes\/([^/]+)\/cancelar$/);
+  if (matchCancelarSol) {
+    if (method === "POST") {
+      const socioId = await verificarSesionLector(request, env);
+      if (!socioId) return responderError(401, "Sesión de lector requerida");
+      return manejarCancelarSolicitud(matchCancelarSol[1], socioId, env);
+    }
+    return responderError(405, "Método no permitido", { Allow: "POST" });
+  }
+
+  const matchAprobarSol = path.match(/^\/api\/solicitudes\/([^/]+)\/aprobar$/);
+  if (matchAprobarSol) {
+    if (method === "POST") {
+      const denegado = await exigirAdmin(request, env);
+      return denegado || manejarAprobarSolicitud(matchAprobarSol[1], env);
+    }
+    return responderError(405, "Método no permitido", { Allow: "POST" });
+  }
+
+  const matchRechazarSol = path.match(/^\/api\/solicitudes\/([^/]+)\/rechazar$/);
+  if (matchRechazarSol) {
+    if (method === "POST") {
+      const denegado = await exigirAdmin(request, env);
+      return denegado || manejarRechazarSolicitud(matchRechazarSol[1], env);
+    }
+    return responderError(405, "Método no permitido", { Allow: "POST" });
+  }
+
+  if (path === "/api/solicitudes") {
+    if (method === "GET") {
+      const denegado = await exigirAdmin(request, env);
+      return denegado || manejarListarSolicitudes(request, env);
+    }
+    if (method === "POST") {
+      const socioId = await verificarSesionLector(request, env);
+      if (!socioId) return responderError(401, "Sesión de lector requerida");
+      return manejarCrearSolicitud(socioId, request, env);
+    }
+    return responderError(405, "Método no permitido", { Allow: "GET, POST" });
   }
 
   // /api/libros
@@ -957,6 +1607,16 @@ async function enrutarApi(request, env) {
   if (path === "/api/logout") {
     if (method === "POST") return manejarLogout(request);
     return responderError(405, "Método no permitido", { Allow: "POST" });
+  }
+
+  // /api/socios/:id
+  const matchSocio = path.match(/^\/api\/socios\/([^/]+)$/);
+  if (matchSocio) {
+    if (method === "PUT") {
+      const denegado = await exigirAdmin(request, env);
+      return denegado || manejarActualizarSocio(matchSocio[1], request, env);
+    }
+    return responderError(405, "Método no permitido", { Allow: "PUT" });
   }
 
   // /api/socios

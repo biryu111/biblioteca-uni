@@ -20,8 +20,13 @@ CREATE TABLE IF NOT EXISTS socios (
   nombre TEXT NOT NULL,
   escuela TEXT NOT NULL,
   email TEXT,
-  activo INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1))
+  activo INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1)),
+  password_hash TEXT,
+  password_salt TEXT,
+  limite_prestamos INTEGER NOT NULL DEFAULT 3 CHECK (limite_prestamos BETWEEN 1 AND 10)
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_socios_email ON socios(email) WHERE email IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS prestamos (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -35,6 +40,19 @@ CREATE TABLE IF NOT EXISTS prestamos (
 
 CREATE INDEX IF NOT EXISTS idx_prestamos_socio_activo ON prestamos(socio_id) WHERE fecha_devolucion IS NULL;
 CREATE INDEX IF NOT EXISTS idx_prestamos_libro ON prestamos(libro_id);
+
+CREATE TABLE IF NOT EXISTS solicitudes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  libro_id INTEGER NOT NULL REFERENCES libros(id),
+  socio_id INTEGER NOT NULL REFERENCES socios(id),
+  estado TEXT NOT NULL DEFAULT 'pendiente'
+    CHECK (estado IN ('pendiente', 'aprobada', 'rechazada', 'cancelada')),
+  creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+  resuelto_en TEXT
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_solicitudes_pendiente_unica
+  ON solicitudes(socio_id, libro_id) WHERE estado = 'pendiente';
 
 -- Datos de prueba reproducibles (INSERT OR IGNORE con ids fijos)
 INSERT OR IGNORE INTO libros (id, codigo, titulo, autor, categoria, anio, ejemplares_total, ejemplares_disponibles) VALUES
